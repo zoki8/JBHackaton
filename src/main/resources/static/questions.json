@@ -1,0 +1,1084 @@
+{
+ "tech": [
+  {
+   "cat": "Java",
+   "q": "Šta ispisuje `1 + 2 + \"a\"`?",
+   "right": "\"3a\"",
+   "wrong": "\"12a\"",
+   "explain": "Sabiranje ide s leva: 1+2=3, pa tek onda spajanje sa \"a\"."
+  },
+  {
+   "cat": "Java",
+   "q": "Šta ispisuje `\"a\" + 1 + 2`?",
+   "right": "\"a12\"",
+   "wrong": "\"a3\"",
+   "explain": "Čim je levo String, sve dalje se spaja kao tekst."
+  },
+  {
+   "cat": "Java",
+   "q": "`0.1 + 0.2 == 0.3` je…",
+   "right": "false",
+   "wrong": "true",
+   "explain": "double ne može tačno da predstavi 0.1, pa zbir nije tačno 0.3."
+  },
+  {
+   "cat": "Java",
+   "q": "`Integer a=127, b=127; a == b` je…",
+   "right": "true",
+   "wrong": "false",
+   "explain": "Podrazumevani IntegerCache čuva vrednosti od -128 do 127, pa je to isti objekat."
+  },
+  {
+   "cat": "Java",
+   "q": "`Integer a=128, b=128; a == b` je…",
+   "right": "false",
+   "wrong": "true",
+   "explain": "128 je van podrazumevanog keša (koji se može proširiti opcijom -XX:AutoBoxCacheMax), pa su to obično dva objekta; poredi se sa equals."
+  },
+  {
+   "cat": "Java",
+   "q": "`==` za dva Stringa poredi…",
+   "right": "reference",
+   "wrong": "sadržaj",
+   "explain": "Za sadržaj se koristi equals()."
+  },
+  {
+   "cat": "Java",
+   "q": "Koliko bajtova ima `int`?",
+   "right": "4",
+   "wrong": "8",
+   "explain": "int je 32-bitni, long je 64-bitni."
+  },
+  {
+   "cat": "Java",
+   "q": "`list.get(5)` na listi od 3 elementa baca…",
+   "right": "IndexOutOfBoundsException",
+   "wrong": "NullPointerException",
+   "explain": "Indeks je van opsega liste."
+  },
+  {
+   "cat": "Java",
+   "q": "`final` promenljiva…",
+   "right": "ne može ponovo da se dodeli",
+   "wrong": "ne može da se čita",
+   "explain": "final zaključava dodelu, ne i objekat na koji pokazuje."
+  },
+  {
+   "cat": "Java",
+   "q": "Java `record` je…",
+   "right": "klasa podataka sa final komponentama",
+   "wrong": "klasa koja snima log",
+   "explain": "record sam pravi konstruktor, pristupne metode (npr. x()), equals, hashCode i toString. Polja su final, ali objekti u njima ne moraju biti nepromenljivi."
+  },
+  {
+   "cat": "Java",
+   "q": "Garbage Collector briše…",
+   "right": "objekte na koje niko ne pokazuje",
+   "wrong": "sve statičke promenljive",
+   "explain": "GC oslobađa memoriju nedostupnih objekata."
+  },
+  {
+   "cat": "Java",
+   "q": "Interfejs od Jave 8 može da ima…",
+   "right": "default metode",
+   "wrong": "konstruktore",
+   "explain": "default metode imaju telo u samom interfejsu."
+  },
+  {
+   "cat": "Java",
+   "q": "Rekurzija bez izlaznog uslova baca…",
+   "right": "StackOverflowError",
+   "wrong": "OutOfMemoryError",
+   "explain": "Svaki poziv puni stek dok se ne prepuni."
+  },
+  {
+   "cat": "Kotlin",
+   "q": "`val` u Kotlinu znači…",
+   "right": "ne može ponovo da se dodeli",
+   "wrong": "promenljiva koja se menja",
+   "explain": "var se menja, val ne."
+  },
+  {
+   "cat": "Kotlin",
+   "q": "Operator `?.` je…",
+   "right": "safe call",
+   "wrong": "ternarni operator",
+   "explain": "Poziva metodu samo ako vrednost nije null."
+  },
+  {
+   "cat": "Kotlin",
+   "q": "Operator `?:` se zove…",
+   "right": "Elvis",
+   "wrong": "Spread",
+   "explain": "Vraća desnu stranu ako je leva null."
+  },
+  {
+   "cat": "Kotlin",
+   "q": "`data class` sama pravi…",
+   "right": "equals, hashCode, toString",
+   "wrong": "main metodu",
+   "explain": "Plus copy() i componentN() funkcije."
+  },
+  {
+   "cat": "Kotlin",
+   "q": "Kotlin je napravila firma…",
+   "right": "JetBrains",
+   "wrong": "Google",
+   "explain": "Google ga je proglasio jezikom za Android, ali ga je napravio JetBrains."
+  },
+  {
+   "cat": "Kotlin",
+   "q": "`fun` u Kotlinu definiše…",
+   "right": "funkciju",
+   "wrong": "promenljivu",
+   "explain": "fun je ključna reč za funkcije."
+  },
+  {
+   "cat": "Git",
+   "q": "`git stash` radi…",
+   "right": "privremeno skloni izmene",
+   "wrong": "trajno obriše izmene",
+   "explain": "Izmene se vraćaju sa git stash pop."
+  },
+  {
+   "cat": "Git",
+   "q": "`git pull` je isto što i…",
+   "right": "fetch + merge",
+   "wrong": "push + merge",
+   "explain": "Podrazumevano radi fetch pa merge. Sa --rebase radi rebase, a noviji Git može tražiti izbor ako su se grane razišle."
+  },
+  {
+   "cat": "Git",
+   "q": "`git commit --amend` …",
+   "right": "menja poslednji commit",
+   "wrong": "pravi novu granu",
+   "explain": "Bezbedno je dok commit nije pushovan, jer amend menja istoriju."
+  },
+  {
+   "cat": "Git",
+   "q": "`git rebase main` …",
+   "right": "prenosi tvoje commitove na vrh main-a",
+   "wrong": "briše granu main",
+   "explain": "Istorija postaje linearna, ali se prepisuje."
+  },
+  {
+   "cat": "Git",
+   "q": "`git cherry-pick <commit>` radi…",
+   "right": "primeni izabrani commit na trenutnu granu",
+   "wrong": "obriše izabrani commit iz istorije",
+   "explain": "Cherry-pick prenosi promene jednog commita na trenutno izabranu granu."
+  },
+  {
+   "cat": "Git",
+   "q": "`git status --short` prikazuje…",
+   "right": "sažet pregled izmena u radnom stablu",
+   "wrong": "samo poslednje commitove",
+   "explain": "Kratki format prikazuje stanje izmena sa sažetim oznakama."
+  },
+  {
+   "cat": "Algoritmi",
+   "q": "`HashMap.get` u proseku je…",
+   "right": "O(1)",
+   "wrong": "O(n)",
+   "explain": "Heš vodi do odgovarajućeg bucketa, pa je to prosečna složenost; najgori slučaj može biti sporiji."
+  },
+  {
+   "cat": "Algoritmi",
+   "q": "Binarna pretraga je…",
+   "right": "O(log n)",
+   "wrong": "O(n)",
+   "explain": "Svakim korakom polovi niz, ali niz mora biti sortiran."
+  },
+  {
+   "cat": "Algoritmi",
+   "q": "Quicksort u proseku je…",
+   "right": "O(n log n)",
+   "wrong": "O(n²)",
+   "explain": "O(n²) je samo najgori slučaj."
+  },
+  {
+   "cat": "Algoritmi",
+   "q": "Stek (stack) radi po principu…",
+   "right": "LIFO",
+   "wrong": "FIFO",
+   "explain": "Poslednji ubačen, prvi izbačen."
+  },
+  {
+   "cat": "Algoritmi",
+   "q": "Red (queue) radi po principu…",
+   "right": "FIFO",
+   "wrong": "LIFO",
+   "explain": "Prvi ubačen, prvi izbačen."
+  },
+  {
+   "cat": "Algoritmi",
+   "q": "Merge sort u najgorem slučaju je…",
+   "right": "O(n log n)",
+   "wrong": "O(n²)",
+   "explain": "Podela i spajanje imaju logaritamski broj nivoa, a svaki nivo obrađuje n elemenata."
+  },
+  {
+   "cat": "Algoritmi",
+   "q": "Pretraga u širinu (BFS) koristi…",
+   "right": "red (queue)",
+   "wrong": "stek (stack)",
+   "explain": "Red obrađuje čvorove po nivoima, redom kojim su otkriveni."
+  },
+  {
+   "cat": "Algoritmi",
+   "q": "Pretraga u dubinu (DFS) se prirodno implementira pomoću…",
+   "right": "steka ili rekurzije",
+   "wrong": "prioritetnog reda",
+   "explain": "DFS prati putanju do dubine, pa se vraća unazad preko steka poziva ili eksplicitnog steka."
+  },
+  {
+   "cat": "Web",
+   "q": "HTTP status `404` znači…",
+   "right": "resurs nije pronađen",
+   "wrong": "server je pao",
+   "explain": "Za grešku servera je 500."
+  },
+  {
+   "cat": "Web",
+   "q": "HTTP status `500` znači…",
+   "right": "greška na serveru",
+   "wrong": "nisi prijavljen",
+   "explain": "Za neprijavljenog je 401."
+  },
+  {
+   "cat": "Web",
+   "q": "HTTP `GET` zahtev treba da…",
+   "right": "ne menja stanje na serveru",
+   "wrong": "obriše resurs",
+   "explain": "GET je bezbedan i idempotentan."
+  },
+  {
+   "cat": "Web",
+   "q": "HTTP status `301` označava…",
+   "right": "trajno preusmerenje",
+   "wrong": "privremenu grešku servera",
+   "explain": "301 Moved Permanently označava da je resurs trajno premešten."
+  },
+  {
+   "cat": "Web",
+   "q": "HTTPS štiti vezu između browsera i servera pomoću…",
+   "right": "TLS enkripcije",
+   "wrong": "Base64 kodiranja",
+   "explain": "TLS obezbeđuje šifrovanje i proveru identiteta servera."
+  },
+  {
+   "cat": "Web",
+   "q": "CORS podešavanja browseru govore…",
+   "right": "da li skripta sme da čita odgovor sa drugog origin-a",
+   "wrong": "da li server treba da kompresuje slike",
+   "explain": "CORS je mehanizam koji kontroliše pristup cross-origin odgovorima iz browsera."
+  },
+  {
+   "cat": "Web",
+   "q": "HTTP status `204` znači…",
+   "right": "zahtev je uspeo, ali nema tela odgovora",
+   "wrong": "resurs nije pronađen",
+   "explain": "204 No Content potvrđuje uspeh bez sadržaja u telu odgovora."
+  },
+  {
+   "cat": "SQL",
+   "q": "`INNER JOIN` vraća…",
+   "right": "samo redove koji se poklapaju",
+   "wrong": "sve redove iz leve tabele",
+   "explain": "Sve iz leve vraća LEFT JOIN."
+  },
+  {
+   "cat": "IntelliJ",
+   "q": "Breakpoint u debageru…",
+   "right": "zaustavi program na toj liniji",
+   "wrong": "obriše tu liniju",
+   "explain": "Onda možeš da gledaš promenljive i ideš korak po korak."
+  },
+  {
+   "cat": "IntelliJ",
+   "q": "Local History u IntelliJ-u čuva…",
+   "right": "izmene i bez Git-a",
+   "wrong": "samo commitove",
+   "explain": "Spašava kad nešto obrišeš pre commita."
+  },
+  {
+   "cat": "IntelliJ",
+   "q": "Inspekcije u IntelliJ-u…",
+   "right": "nalaze probleme dok kucaš",
+   "wrong": "prevode kod u bajtkod",
+   "explain": "Alt+Enter onda nudi popravku."
+  },
+  {
+   "cat": "Refaktor",
+   "q": "Rename (`Shift+F6`) menja ime…",
+   "right": "na svim mestima upotrebe",
+   "wrong": "samo u otvorenom fajlu",
+   "explain": "IDE zna gde se simbol koristi, pa menja sve odjednom i bezbedno."
+  },
+  {
+   "cat": "Refaktor",
+   "q": "Extract Method (`Ctrl+Alt+M`) …",
+   "right": "izdvaja selektovani kod u novu metodu",
+   "wrong": "briše neiskorišćen kod",
+   "explain": "IDE sam pronalazi parametre i povratnu vrednost."
+  },
+  {
+   "cat": "Refaktor",
+   "q": "Inline Variable (`Ctrl+Alt+N`) …",
+   "right": "zamenjuje promenljivu njenom vrednošću",
+   "wrong": "pravi novu promenljivu",
+   "explain": "Suprotno od Extract Variable (Ctrl+Alt+V)."
+  },
+  {
+   "cat": "Refaktor",
+   "q": "Safe Delete (`Alt+Delete`) …",
+   "right": "prvo proveri da li se simbol negde koristi",
+   "wrong": "briše bez provere",
+   "explain": "Ako postoji upotreba, IDE te upozori pre brisanja."
+  },
+  {
+   "cat": "Refaktor",
+   "q": "Find Usages (`Alt+F7`) prikazuje…",
+   "right": "sva mesta gde se simbol koristi",
+   "wrong": "sve fajlove u projektu",
+   "explain": "Prvi korak pre svake veće izmene."
+  },
+  {
+   "cat": "Inspekcije",
+   "q": "Siv (izbledeo) kod u IntelliJ-u znači…",
+   "right": "da se nigde ne koristi",
+   "wrong": "da ima grešku",
+   "explain": "Inspekcija Unused declaration. Safe Delete ga uklanja."
+  },
+  {
+   "cat": "Inspekcije",
+   "q": "`Alt+Enter` na podvučenom kodu nudi…",
+   "right": "brzu popravku (quick-fix)",
+   "wrong": "pokretanje testova",
+   "explain": "Isti taster za skoro svaki problem koji IDE pronađe."
+  },
+  {
+   "cat": "Inspekcije",
+   "q": "Qodana je…",
+   "right": "inspekcije IntelliJ-a u CI-ju",
+   "wrong": "novi JetBrains jezik",
+   "explain": "Iste provere kao u IDE-u, ali na svakom pull requestu."
+  },
+  {
+   "cat": "AI agenti",
+   "q": "AI agent se od četbota razlikuje jer…",
+   "right": "sam koristi alate u petlji dok ne završi",
+   "wrong": "piše duže odgovore",
+   "explain": "Misao, akcija preko alata, opažanje, pa ponovo dok cilj ne bude ispunjen."
+  },
+  {
+   "cat": "AI agenti",
+   "q": "Poziv alata (tool call) koji model napiše je…",
+   "right": "zahtev koji harness tek izvrši",
+   "wrong": "već pokrenuta funkcija",
+   "explain": "Model samo predlaže poziv. Harness proverava dozvole i pokreće ga."
+  },
+  {
+   "cat": "AI agenti",
+   "q": "Harness agenta…",
+   "right": "vrti petlju i pokreće alate",
+   "wrong": "trenira model",
+   "explain": "Primeri harness-a: Codex CLI, Claude Code i Junie."
+  },
+  {
+   "cat": "AI agenti",
+   "q": "MCP agentu daje…",
+   "right": "pristup alatima i kontekstu",
+   "wrong": "veći model",
+   "explain": "MCP je Model Context Protocol; agentu daje alate i podatke, npr. pretragu i refaktorisanje iz IDE-a."
+  },
+  {
+   "cat": "Air",
+   "q": "ACP je protokol između…",
+   "right": "agenta i IDE klijenta",
+   "wrong": "modela i grafičke kartice",
+   "explain": "Agent Client Protocol. Zato u Air radi bilo koji ACP agent."
+  },
+  {
+   "cat": "Air",
+   "q": "Paralelne sesije u Air-u rade u…",
+   "right": "zasebnim radnim stablima (worktree)",
+   "wrong": "istom fajlu u isto vreme",
+   "explain": "Agenti se ne gaze, a ti biraš koji commit ostaje."
+  },
+  {
+   "cat": "Air",
+   "q": "Junie Lite je…",
+   "right": "besplatan model u Junie agentu",
+   "wrong": "plaćeni dodatak za Javu",
+   "explain": "Besplatan je uz JetBrains nalog bez kartice; za teže zadatke možeš izabrati jači model. Ponuda može biti vremenski ograničena."
+  },
+  {
+   "cat": "Air",
+   "q": "Ko u Air-u odlučuje šta ulazi u commit?",
+   "right": "programer",
+   "wrong": "agent, sam od sebe",
+   "explain": "Agent predlaže, ti čitaš diff, pokrećeš testove i odlučuješ."
+  },
+  {
+   "cat": "Air",
+   "q": "Zašto agent sa IDE alatima ređe greši?",
+   "right": "koristi determinističke alate umesto pogađanja",
+   "wrong": "ima više RAM-a",
+   "explain": "Pouzdan refaktoring i analiza koda, uz manje potrošenih tokena."
+  },
+  {
+   "cat": "Java",
+   "q": "`Optional.get()` na praznom Optional-u…",
+   "right": "NoSuchElementException",
+   "wrong": "vraća null",
+   "explain": "Zato se koriste orElse ili ifPresent."
+  },
+  {
+   "cat": "Java",
+   "q": "`HashSet` dozvoljava duplikate?",
+   "right": "ne",
+   "wrong": "da",
+   "explain": "Duplikat se prepoznaje preko equals i hashCode."
+  },
+  {
+   "cat": "Kotlin",
+   "q": "`lateinit var` znači…",
+   "right": "vrednost se dodeljuje kasnije",
+   "wrong": "promenljiva je konstanta",
+   "explain": "Pristup pre dodele baca UninitializedPropertyAccessException."
+  },
+  {
+   "cat": "Kotlin",
+   "q": "`suspend fun` se koristi za…",
+   "right": "korutine",
+   "wrong": "statičke metode",
+   "explain": "Može da se pauzira bez blokiranja niti."
+  },
+  {
+   "cat": "Git",
+   "q": "`git cherry-pick <hash>` …",
+   "right": "prenosi jedan commit na trenutnu granu",
+   "wrong": "briše taj commit",
+   "explain": "Tako se iz paralelne Air sesije uzima samo dobar commit."
+  },
+  {
+   "cat": "SQL",
+   "q": "`WHERE` naspram `HAVING`: HAVING filtrira…",
+   "right": "posle GROUP BY",
+   "wrong": "pre GROUP BY",
+   "explain": "WHERE filtrira redove pre grupisanja, a HAVING filtrira grupe posle GROUP BY."
+  },
+  {
+   "cat": "Web",
+   "q": "REST `PUT` je…",
+   "right": "idempotentan",
+   "wrong": "uvek pravi novi resurs",
+   "explain": "Isti zahtev ponovljen više puta daje isto stanje."
+  },
+  {
+   "cat": "Java",
+   "q": "`10 / 3` u Javi (oba su int) je…",
+   "right": "3",
+   "wrong": "3.333",
+   "explain": "Deljenje dva int-a odseca decimale. Za 3.333 bar jedan broj mora biti double."
+  },
+  {
+   "cat": "Java",
+   "q": "`\"abc\".equals(null)` …",
+   "right": "vraća false",
+   "wrong": "baca NullPointerException",
+   "explain": "equals sa null argumentom vraća false. NPE dobiješ tek ako pozoveš metodu nad null."
+  },
+  {
+   "cat": "Java",
+   "q": "Koliko bajtova ima `char` u Javi?",
+   "right": "2",
+   "wrong": "1",
+   "explain": "char je 16-bitna UTF-16 jedinica, ne jedan bajt kao u C-u."
+  },
+  {
+   "cat": "Java",
+   "q": "`String` u Javi je…",
+   "right": "nepromenljiv (immutable)",
+   "wrong": "promenljiv (mutable)",
+   "explain": "Svaka „izmena“ pravi novi String. Za mnogo spajanja koristi StringBuilder."
+  },
+  {
+   "cat": "Java",
+   "q": "`try-with-resources` sam…",
+   "right": "zatvara resurse na kraju bloka",
+   "wrong": "hvata sve izuzetke",
+   "explain": "Radi za sve što implementira AutoCloseable, čak i kad se baci izuzetak."
+  },
+  {
+   "cat": "Java",
+   "q": "`static` metoda pripada…",
+   "right": "klasi",
+   "wrong": "svakom objektu posebno",
+   "explain": "Poziva se preko imena klase, bez pravljenja objekta."
+  },
+  {
+   "cat": "Kotlin",
+   "q": "`String?` u Kotlinu znači…",
+   "right": "vrednost može biti null",
+   "wrong": "vrednost nikad nije null",
+   "explain": "Bez znaka pitanja kompajler ne dozvoljava null."
+  },
+  {
+   "cat": "Kotlin",
+   "q": "`object Config { … }` pravi…",
+   "right": "singleton",
+   "wrong": "interfejs",
+   "explain": "Postoji tačno jedna instanca, napravljena pri prvom pristupu."
+  },
+  {
+   "cat": "Kotlin",
+   "q": "`listOf(1, 2, 3)` vraća listu…",
+   "right": "samo za čitanje",
+   "wrong": "koja može da se menja",
+   "explain": "Za listu koja se menja koristi mutableListOf."
+  },
+  {
+   "cat": "Kotlin",
+   "q": "`\"Zdravo, $ime\"` je…",
+   "right": "string template",
+   "wrong": "regularni izraz",
+   "explain": "Vrednost promenljive se ubacuje u tekst, a izraz ide u ${…}."
+  },
+  {
+   "cat": "Git",
+   "q": "`git log --oneline` prikazuje…",
+   "right": "svaki commit u jednom redu",
+   "wrong": "samo poslednji commit",
+   "explain": "Kratki hash i naslov. Zgodno za brz pregled istorije."
+  },
+  {
+   "cat": "Git",
+   "q": "`.gitignore` služi za…",
+   "right": "fajlove koje Git ne treba da prati",
+   "wrong": "fajlove koje Git briše",
+   "explain": "Ne utiče na fajlove koji su već praćeni. Njih skidaš sa git rm --cached."
+  },
+  {
+   "cat": "Git",
+   "q": "`git reset --hard HEAD` …",
+   "right": "odbacuje necommitovane izmene",
+   "wrong": "pravi rezervnu kopiju izmena",
+   "explain": "Izmene u praćenim fajlovima nestaju. Pre toga je sigurnije git stash."
+  },
+  {
+   "cat": "Algoritmi",
+   "q": "BFS (pretraga u širinu) koristi…",
+   "right": "red (queue)",
+   "wrong": "stek (stack)",
+   "explain": "Obilazi nivo po nivo. DFS koristi stek ili rekurziju."
+  },
+  {
+   "cat": "Algoritmi",
+   "q": "Bubble sort u najgorem slučaju je…",
+   "right": "O(n²)",
+   "wrong": "O(n log n)",
+   "explain": "Poredi susedne elemente u više prolaza. Za velike nizove je spor."
+  },
+  {
+   "cat": "Web",
+   "q": "HTTP status `201` znači…",
+   "right": "resurs je kreiran",
+   "wrong": "preusmeravanje",
+   "explain": "Najčešće odgovor na uspešan POST. Preusmeravanja su 3xx."
+  },
+  {
+   "cat": "Web",
+   "q": "JSON dozvoljava komentare?",
+   "right": "ne",
+   "wrong": "da",
+   "explain": "Standardni JSON nema komentare. Zato se za config često koriste YAML ili JSON5."
+  },
+  {
+   "cat": "SQL",
+   "q": "`COUNT(kolona)` ne broji…",
+   "right": "NULL vrednosti",
+   "wrong": "duplikate",
+   "explain": "COUNT(*) broji sve redove. Duplikate izbacuje COUNT(DISTINCT kolona)."
+  },
+  {
+   "cat": "IntelliJ",
+   "q": "`Ctrl+Shift+T` u IntelliJ-u…",
+   "right": "skače između klase i njenog testa",
+   "wrong": "zatvara sve tabove",
+   "explain": "Ako test ne postoji, IDE nudi da ga napravi."
+  },
+  {
+   "cat": "IntelliJ",
+   "q": "`F8` u debageru radi…",
+   "right": "Step Over",
+   "wrong": "Step Into",
+   "explain": "F8 prelazi preko poziva, a F7 ulazi u metodu."
+  },
+  {
+   "cat": "AI agenti",
+   "q": "Zašto treba pregledati diff koji je napravio AI agent?",
+   "right": "Da proveriš ispravnost i obim izmena pre prihvatanja",
+   "wrong": "Diff je samo ukras i može odmah da se ignoriše",
+   "explain": "Agent može pogrešno razumeti zahtev; pregledaj izmene i pokreni relevantne testove."
+  },
+  {
+   "cat": "AI agenti",
+   "q": "Više AI agenata je najkorisnije pokrenuti paralelno kada…",
+   "right": "rade na nezavisnim zadacima",
+   "wrong": "moraju istovremeno da menjaju isti red koda",
+   "explain": "Nezavisni zadaci mogu se istraživati uporedo, pa se rezultati kasnije pregledaju i spoje."
+  },
+  {
+   "cat": "AI agenti",
+   "q": "Dobar zadatak za agenta treba da navede…",
+   "right": "cilj i uslove prihvatanja",
+   "wrong": "samo naziv projekta",
+   "explain": "Jasan kontekst i očekivani rezultat smanjuju nagađanje."
+  },
+  {
+   "cat": "AI agenti",
+   "q": "Ako alat agenta vrati grešku, agent treba da…",
+   "right": "pročita grešku i prilagodi sledeći korak",
+   "wrong": "kaže da je zadatak uspešan bez provere",
+   "explain": "Rezultat alata je dokaz o stanju; agent mora da ga proveri pre nego što prijavi uspeh."
+  },
+  {
+   "cat": "AI agenti",
+   "q": "Git worktree omogućava agentu da…",
+   "right": "radi u zasebnom radnom direktorijumu",
+   "wrong": "preskoči pregled izmena",
+   "explain": "Odvojeni worktree-i smanjuju sudare između paralelnih izmena."
+  },
+  {
+   "cat": "AI agenti",
+   "q": "Pre nego što agentu dozvoliš spoljašnju ili destruktivnu akciju, treba…",
+   "right": "proveriti šta će akcija promeniti i odobriti je",
+   "wrong": "odobriti sve bez čitanja",
+   "explain": "Provera dozvola i posledica čuva podatke i sprečava neželjene promene."
+  },
+  {
+   "cat": "SQL",
+   "q": "`COUNT(*)` broji…",
+   "right": "sve redove u grupi",
+   "wrong": "samo redove gde nijedna kolona nije NULL",
+   "explain": "COUNT(*) broji redove; COUNT(kolona) preskače NULL vrednosti te kolone."
+  },
+  {
+   "cat": "SQL",
+   "q": "`LEFT JOIN` zadržava…",
+   "right": "sve redove leve tabele",
+   "wrong": "samo redove sa poklapanjem u obe tabele",
+   "explain": "Kad nema poklapanja, kolone desne tabele imaju NULL vrednosti."
+  },
+  {
+   "cat": "SQL",
+   "q": "`GROUP BY` se koristi da…",
+   "right": "grupiše redove za agregatne funkcije",
+   "wrong": "sortira konačan rezultat",
+   "explain": "Za sortiranje rezultata služi ORDER BY."
+  },
+  {
+   "cat": "SQL",
+   "q": "Primarni ključ (PRIMARY KEY) treba da…",
+   "right": "jedinstveno identifikuje svaki red",
+   "wrong": "dozvoli duplikate i NULL vrednosti",
+   "explain": "Primarni ključ je jedinstven i ne može biti NULL."
+  },
+  {
+   "cat": "SQL",
+   "q": "Strani ključ (FOREIGN KEY) služi da…",
+   "right": "poveže redove i čuva referencijalni integritet",
+   "wrong": "automatski šifruje kolonu",
+   "explain": "Može da zahteva da referencirana vrednost postoji u povezanoj tabeli."
+  },
+  {
+   "cat": "SQL",
+   "q": "Parametrizovani SQL upit pomaže da se spreči…",
+   "right": "SQL injection",
+   "wrong": "nedostatak indeksa",
+   "explain": "Vrednosti se prosleđuju odvojeno od SQL koda, umesto spajanja korisničkog unosa u tekst upita."
+  },
+  {
+   "cat": "SQL",
+   "q": "`ORDER BY cena DESC` poređa rezultate…",
+   "right": "od najveće cene ka najmanjoj",
+   "wrong": "od najmanje cene ka najvećoj",
+   "explain": "DESC označava opadajući redosled, a ASC rastući."
+  },
+  {
+   "cat": "Inspekcije",
+   "q": "`Analyze > Inspect Code` može da proveri…",
+   "right": "izabrani opseg projekta",
+   "wrong": "samo sintaksu trenutnog reda",
+   "explain": "Inspections mogu da se pokrenu za fajl, modul ili širi opseg projekta."
+  },
+  {
+   "cat": "Inspekcije",
+   "q": "Inspekcija u IDE-u je uvek…",
+   "right": "nalaz koji može biti upozorenje, ne nužno greška kompajliranja",
+   "wrong": "dokaz da program neće moći da se pokrene",
+   "explain": "Inspekcije ukazuju i na stil ili mogući problem; kompajler i testovi proveravaju druge stvari."
+  },
+  {
+   "cat": "Inspekcije",
+   "q": "Nivo ozbiljnosti inspekcije (severity) može da…",
+   "right": "odredi kako se nalaz prikazuje",
+   "wrong": "promeni rezultat izvršavanja programa",
+   "explain": "U podešavanjima inspekcija možeš menjati nivo prikaza, na primer upozorenje ili greška."
+  },
+  {
+   "cat": "Inspekcije",
+   "q": "Inspekcija predlaže quick-fix. Najbolji sledeći korak je…",
+   "right": "proveriti predloženu izmenu i rezultat",
+   "wrong": "primeniti je bez obzira na kontekst",
+   "explain": "Quick-fix štedi vreme, ali programer i dalje proverava da li je promena odgovarajuća."
+  },
+  {
+   "cat": "Inspekcije",
+   "q": "Ako inspekcija prijavi stvarnu grešku, najispravnije je…",
+   "right": "ispraviti uzrok problema",
+   "wrong": "isključiti sve inspekcije u projektu",
+   "explain": "Isključivanje provere može sakriti isti problem i na drugim mestima."
+  },
+  {
+   "cat": "Inspekcije",
+   "q": "Inspekcija za neiskorišćen import obično predlaže…",
+   "right": "uklanjanje importa koji se ne koristi",
+   "wrong": "brisanje cele klase",
+   "explain": "Nepotreban import može da se ukloni bez menjanja ostatka klase."
+  },
+  {
+   "cat": "Inspekcije",
+   "q": "Potiskivanje upozorenja (suppress) je najbolje koristiti…",
+   "right": "usko i uz opravdan razlog",
+   "wrong": "svuda da bi editor bio zelen",
+   "explain": "Široko potiskivanje može sakriti buduće stvarne probleme."
+  },
+  {
+   "cat": "IntelliJ",
+   "q": "`Ctrl+Shift+A` u IntelliJ IDEA otvara…",
+   "right": "pretragu IDE akcija",
+   "wrong": "spisak samo otvorenih fajlova",
+   "explain": "Možeš da pronađeš komandu po imenu i odmah je pokreneš."
+  },
+  {
+   "cat": "IntelliJ",
+   "q": "Dvaput pritisnuto `Shift` otvara…",
+   "right": "Search Everywhere",
+   "wrong": "terminal",
+   "explain": "Podrazumevano pretražuje fajlove, klase, akcije i druge stavke projekta."
+  },
+  {
+   "cat": "IntelliJ",
+   "q": "`Alt+F8` tokom debagovanja otvara…",
+   "right": "Evaluate Expression",
+   "wrong": "uređivanje run konfiguracije",
+   "explain": "Možeš da izračunaš izraz u kontekstu zaustavljenog programa."
+  },
+  {
+   "cat": "IntelliJ",
+   "q": "`Ctrl+Alt+L` u podrazumevanom Windows/Linux keymapu…",
+   "right": "formatira kod",
+   "wrong": "pokreće aplikaciju",
+   "explain": "Reformat Code primenjuje pravila formatiranja na izabrani kod ili fajl."
+  },
+  {
+   "cat": "IntelliJ",
+   "q": "`Ctrl+B` na simbolu u editoru…",
+   "right": "ide na njegovu deklaraciju",
+   "wrong": "briše simbol",
+   "explain": "Go to Declaration vodi do mesta gde je simbol definisan."
+  },
+  {
+   "cat": "Refaktor",
+   "q": "`Ctrl+Alt+V` u IntelliJ IDEA pokreće…",
+   "right": "Extract Variable",
+   "wrong": "Rename File",
+   "explain": "Izdvaja izraz u novu promenljivu i može da pronađe odgovarajuće upotrebe."
+  },
+  {
+   "cat": "Refaktor",
+   "q": "Refaktorisanje `Change Signature` menja potpis metode i…",
+   "right": "ažurira odgovarajuće pozive gde je moguće",
+   "wrong": "menja samo boju metode u editoru",
+   "explain": "IDE pomaže da se povezane upotrebe prilagode novim parametrima ili tipu povratne vrednosti."
+  },
+  {
+   "cat": "Refaktor",
+   "q": "`F6` u podrazumevanom IntelliJ keymapu pokreće…",
+   "right": "Move refactoring",
+   "wrong": "Rename refactoring",
+   "explain": "Move premešta simbol ili fajl, a IDE ažurira reference koje poznaje."
+  },
+  {
+   "cat": "Refaktor",
+   "q": "`Ctrl+Alt+P` u IntelliJ IDEA pokreće…",
+   "right": "Extract Parameter",
+   "wrong": "Inline Method",
+   "explain": "Izdvaja izraz iz metode u novi parametar."
+  },
+  {
+   "cat": "Refaktor",
+   "q": "Pre većeg refaktorisanja korisno je…",
+   "right": "pokrenuti relevantne testove",
+   "wrong": "obrisati testove da ne smetaju",
+   "explain": "Testovi pomažu da primetiš nenamerne promene ponašanja posle refaktorisanja."
+  },
+  {
+   "cat": "Air",
+   "q": "Šta pomaže da se dve paralelne sesije agenta ne sudare u fajlovima?",
+   "right": "zasebni Git worktree-i",
+   "wrong": "oba agenta menjaju isti radni direktorijum",
+   "explain": "Svaka sesija može da radi u svom checkout-u, a promene se kasnije pregledaju i spajaju."
+  },
+  {
+   "cat": "Air",
+   "q": "Pre nego što prihvatiš rezultat agenta u Air-u, treba da…",
+   "right": "pregledaš izmene i potvrdiš da odgovaraju zadatku",
+   "wrong": "pretpostaviš da je svaki predlog ispravan",
+   "explain": "Poređenje izmena i provera ponašanja ostaju deo rada programera."
+  },
+  {
+   "cat": "Air",
+   "q": "Koji zadaci se dobro dele između više Air sesija?",
+   "right": "nezavisna istraživanja ili izmene",
+   "wrong": "više izmena istog fajla bez dogovora",
+   "explain": "Razdvojeni zadaci omogućavaju paralelan rad i jednostavniji pregled rezultata."
+  },
+  {
+   "cat": "Air",
+   "q": "Šta treba uraditi sa neuspelim testom koji agent prijavi?",
+   "right": "proveriti izlaz testa i istražiti uzrok",
+   "wrong": "sakriti ga i označiti zadatak kao gotov",
+   "explain": "Stvarni izlaz testa je važan dokaz; ne treba pretpostaviti uspeh bez provere."
+  },
+  {
+   "cat": "Air",
+   "q": "Zašto je zgodno da agent dobije jedan jasan podzadatak?",
+   "right": "lakše je uporediti rezultat sa očekivanjima",
+   "wrong": "agent tada više ne mora da pokaže izmene",
+   "explain": "Uzak zadatak olakšava proveru, prihvatanje ili odbacivanje rezultata."
+  }
+ ],
+ "shortcuts": [
+  {
+   "keys": "Alt+Enter",
+   "action": "Brze popravke i predlozi",
+   "top15": true
+  },
+  {
+   "keys": "F2",
+   "action": "Skoči na sledeću grešku",
+   "top15": true
+  },
+  {
+   "keys": "Alt+1",
+   "action": "Otvori Project prozor",
+   "top15": true
+  },
+  {
+   "keys": "Esc",
+   "action": "Vrati fokus u editor",
+   "top15": true
+  },
+  {
+   "keys": "Ctrl+E",
+   "action": "Otvori jedan od nedavno korišćenih fajlova",
+   "top15": true
+  },
+  {
+   "keys": "Ctrl+B",
+   "action": "Idi na deklaraciju",
+   "top15": true
+  },
+  {
+   "keys": "Alt+F7",
+   "action": "Gde se sve koristi",
+   "top15": true
+  },
+  {
+   "keys": "Ctrl Ctrl",
+   "action": "Pokreni komandu ili pronađi IDE akciju",
+   "top15": false
+  },
+  {
+   "keys": "Ctrl+W",
+   "action": "Proširi selekciju",
+   "top15": true
+  },
+  {
+   "keys": "Ctrl+/",
+   "action": "Zakomentariši liniju",
+   "top15": true
+  },
+  {
+   "keys": "Ctrl+Shift+Enter",
+   "action": "Završi naredbu",
+   "top15": true
+  },
+  {
+   "keys": "Ctrl+Alt+L",
+   "action": "Formatiraj kod",
+   "top15": true
+  },
+  {
+   "keys": "Ctrl+Alt+Shift+T",
+   "action": "Meni refaktorisanja",
+   "top15": true
+  },
+  {
+   "keys": "Ctrl+Shift+A",
+   "action": "Pretraži i pokreni IDE akciju",
+   "top15": true
+  },
+  {
+   "keys": "Shift Shift",
+   "action": "Traži klase, fajlove, akcije i simbole u projektu",
+   "top15": true
+  },
+  {
+   "keys": "Shift+F6",
+   "action": "Preimenuj svuda",
+   "top15": false
+  },
+  {
+   "keys": "Ctrl+D",
+   "action": "Dupliraj liniju",
+   "top15": false
+  },
+  {
+   "keys": "Ctrl+Y",
+   "action": "Obriši liniju",
+   "top15": false
+  },
+  {
+   "keys": "Ctrl+Alt+M",
+   "action": "Izdvoji metodu",
+   "top15": false
+  },
+  {
+   "keys": "Ctrl+Alt+V",
+   "action": "Izdvoji promenljivu",
+   "top15": false
+  },
+  {
+   "keys": "Alt+Insert",
+   "action": "Generiši konstruktor i gettere",
+   "top15": false
+  },
+  {
+   "keys": "Shift+F10",
+   "action": "Pokreni poslednju run konfiguraciju",
+   "top15": false
+  },
+  {
+   "keys": "Shift+F9",
+   "action": "Pokreni debug",
+   "top15": false
+  },
+  {
+   "keys": "Ctrl+Alt+O",
+   "action": "Sredi importe",
+   "top15": false
+  },
+  {
+   "keys": "Ctrl+N",
+   "action": "Idi na klasu",
+   "top15": false
+  },
+  {
+   "keys": "Ctrl+Shift+N",
+   "action": "Otvori fajl po imenu",
+   "top15": false
+  },
+  {
+   "keys": "Ctrl+Alt+S",
+   "action": "Otvori podešavanja",
+   "top15": false
+  },
+  {
+   "keys": "Ctrl+Shift+V",
+   "action": "Istorija clipboarda",
+   "top15": false
+  },
+  {
+   "keys": "Ctrl+Shift+F",
+   "action": "Traži tekst u svim fajlovima",
+   "top15": false
+  },
+  {
+   "keys": "Ctrl+Alt+T",
+   "action": "Obmotaj u try, if, for",
+   "top15": false
+  },
+  {
+   "keys": "Alt+J",
+   "action": "Selektuj sledeće isto",
+   "top15": false
+  },
+  {
+   "keys": "Ctrl+Space",
+   "action": "Dopuna koda",
+   "top15": false
+  },
+  {
+   "keys": "Ctrl+P",
+   "action": "Parametri metode",
+   "top15": false
+  },
+  {
+   "keys": "Ctrl+Q",
+   "action": "Brza dokumentacija",
+   "top15": false
+  },
+  {
+   "keys": "Ctrl+F12",
+   "action": "Struktura fajla",
+   "top15": false
+  },
+  {
+   "keys": "Ctrl+G",
+   "action": "Idi na liniju",
+   "top15": false
+  },
+  {
+   "keys": "Ctrl+Shift+W",
+   "action": "Smanji selekciju",
+   "top15": true
+  }
+ ],
+ "air": [
+  {
+   "q": "Tačno ili netačno: Air radi sa agentima koje već koristiš.",
+   "right": "Tačno",
+   "wrong": "Netačno",
+   "explain": "Claude Agent, Codex, Gemini CLI, Copilot i Junie rade odmah, a ostali agenti mogu preko ACP-a."
+  },
+  {
+   "q": "Tačno ili netačno: Air pokreće više agenata paralelno.",
+   "right": "Tačno",
+   "wrong": "Netačno",
+   "explain": "Svaka sesija radi u svom Git worktree-u, tako da agenti ne menjaju iste fajlove."
+  },
+  {
+   "q": "Za lokalne sesije u Air-u obavezno ti treba JetBrains AI pretplata?",
+   "right": "Netačno",
+   "wrong": "Tačno",
+   "explain": "Povežeš nalog koji već imaš; JetBrains AI pretplata je potrebna za cloud pokretanja."
+  },
+  {
+   "q": "Agenti u Air-u koriste inteligenciju IDE-a da bi…",
+   "right": "trošili manje tokena",
+   "wrong": "radili bez interneta",
+   "explain": "IDE rešava upotrebe i tipove, pa agenti manje lutaju."
+  },
+  {
+   "q": "Koji model je besplatan uz JetBrains nalog?",
+   "right": "Junie Lite",
+   "wrong": "Copilot Pro",
+   "explain": "Junie Lite je besplatan model u Junie agentu; ponuda može biti vremenski ograničena."
+  }
+ ]
+}

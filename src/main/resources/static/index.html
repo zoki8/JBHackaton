@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="sr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#1e1f22">
+  <link rel="icon" href="data:,">
+  <title>Air Hockey by JetBrains</title>
+  <style>
+    :root{color-scheme:dark;--bg:#1e1f22;--panel:#2b2d30;--line:#393b40;--text:#dfe1e5;--muted:#9da0a8;--blue:#3574f0;--pink:#ff318c;--green:#5fb865;--yellow:#f2c55c;--red:#db5c5c}
+    *{box-sizing:border-box}html,body{height:100%;margin:0;overflow:hidden;background:#141517;color:var(--text);font:14px/1.45 Inter,system-ui,sans-serif;overscroll-behavior:none}button,input{font:inherit;color:inherit}button{border:1px solid var(--line);border-radius:8px;background:transparent;padding:10px 14px;cursor:pointer;min-height:42px}button:hover{background:#ffffff12}button:focus-visible,input:focus-visible{outline:2px solid var(--blue);outline-offset:2px}.app{height:100%;display:flex;flex-direction:column;background:var(--bg)}.bar{display:flex;align-items:center;gap:12px;padding:8px 14px;background:var(--panel);border-bottom:1px solid #141517}.logo{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;background:linear-gradient(135deg,var(--blue),var(--pink));font:800 12px ui-monospace,monospace}.brand{font-weight:700}.connection{margin-left:auto;color:var(--muted);font:12px ui-monospace,monospace}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--green);margin-right:6px}.dot.off{background:var(--yellow)}.board{position:relative;flex:1;min-height:0;display:grid;place-items:center;padding:12px;background:#141517}.stage{position:relative;width:min(100%,calc((100dvh - 100px)*1.7857));aspect-ratio:1000/560;max-height:100%;background:var(--bg);overflow:hidden;border:1px solid #393b40;border-radius:12px;touch-action:none;user-select:none}.stage canvas{width:100%;height:100%;display:block;touch-action:none}.hud{position:absolute;z-index:1;top:3%;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:clamp(8px,2vw,18px);padding:6px 14px;border:1px solid #43454a;border-radius:12px;background:#2b2d30e8;white-space:nowrap}.hud span{color:var(--muted)}.hud b{font:800 clamp(20px,3vw,34px)/1 ui-monospace,monospace}.hud .p{color:var(--blue)}.hud .j{color:var(--pink)}.hud time{font:700 clamp(14px,2vw,19px) ui-monospace,monospace}.actions{position:absolute;right:10px;top:10px;z-index:2;display:flex;gap:4px}.actions button{min-width:38px;min-height:36px;padding:4px 9px;opacity:.72}.chips{position:absolute;left:50%;top:calc(3% + 50px);transform:translateX(-50%);display:flex;gap:6px;max-width:90%;overflow:hidden;pointer-events:none}.chip{padding:3px 9px;border:1px solid var(--line);border-radius:20px;background:#2b2d30e8;font-size:12px;white-space:nowrap}.overlay{position:absolute;inset:0;z-index:3;display:grid;place-items:center;padding:14px;background:#0e0f11b8}.overlay[hidden]{display:none}.dialog{width:min(600px,100%);max-height:100%;overflow:auto;background:var(--panel);border:1px solid #43454a;border-radius:12px;padding:clamp(18px,4vw,30px);box-shadow:0 12px 40px #000a}.dialog h1,.dialog h2{margin:0 0 8px;line-height:1.15}.dialog p{color:var(--muted)}.center{text-align:center}.primary{background:var(--blue);border-color:var(--blue);font-weight:700}.big{font-size:18px;padding:12px 24px;min-height:50px}.question-options{display:grid;gap:8px;margin:18px 0}.question-options button{text-align:left;min-height:54px}.question-options button.correct{border-color:var(--green);background:#5fb86533}.question-options button.wrong{border-color:var(--red);background:#db5c5c33}.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.row input{min-width:0;flex:1;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}.muted{color:var(--muted)}.notice{min-height:22px;color:var(--yellow)}.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:14px 0}.stat{padding:10px;border:1px solid var(--line);border-radius:8px}.stat b{display:block;font:700 20px ui-monospace,monospace}.stat small{color:var(--muted)}.list{width:100%;border-collapse:collapse}.list td,.list th{text-align:left;padding:7px;border-bottom:1px solid var(--line)}.list td:last-child,.list th:last-child{text-align:right;font-family:ui-monospace,monospace}.rank{color:var(--yellow);font-weight:700}.foot{padding:5px 12px;background:var(--panel);color:var(--muted);font-size:12px}.foot a{color:var(--text)}
+    @media(max-width:600px){.bar{padding:6px 10px}.board{padding:4px}.stage{width:100%;border-radius:7px}.hud{gap:7px;padding:5px 8px}.hud span{font-size:11px}.actions{right:4px;top:4px;gap:1px}.actions button{min-width:32px;min-height:32px;padding:3px 6px}.chips{top:calc(3% + 38px)}.foot{display:none}}
+  </style>
+  <style>
+    .question-tag.tech{color:var(--yellow)}.question-code{font:700 .88em ui-monospace,monospace;background:#43454a;border-bottom:2px solid #141517;border-radius:4px;padding:3px 6px}.question-options button.keyboard{font:700 15px ui-monospace,monospace}
+    .topic-choice{display:grid;gap:7px;margin:12px 0;text-align:left;color:var(--muted);font-size:13px;font-weight:700}.topic-choice select{width:100%;min-height:42px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text);font:inherit}
+  </style>
+  <style>
+    @media (orientation:portrait){
+      .app{height:100%;height:100dvh}
+      .bar,.foot{display:none}
+      .board{flex:1;min-height:0;padding:0}
+      .stage{width:100%;height:100%;aspect-ratio:auto;border-radius:0}
+      .stage canvas{position:absolute;left:50%;right:auto;top:50%;bottom:auto;width:min(100dvh,calc(100vw * 1000 / 560));height:min(100vw,calc(100dvh * 560 / 1000));transform:translate(-50%,-50%) rotate(-90deg);touch-action:none;user-select:none;-webkit-user-select:none}
+      .hud{top:max(8px,env(safe-area-inset-top));right:8px;left:auto;transform:none;gap:4px;padding:4px 5px}
+      .hud span{font-size:9px}
+      .hud b{font-size:17px}
+      .actions{top:max(6px,env(safe-area-inset-top));left:6px;right:auto;gap:1px}
+      .actions button{min-width:28px;min-height:30px;padding:2px 3px}
+      .chips{top:52px;max-width:90%;justify-content:center;flex-wrap:wrap}
+    }
+  </style>
+  <style>
+    .desktop-notice{display:none;min-height:100dvh;padding:24px;place-items:center;background:var(--bg);text-align:center}
+    .desktop-notice-card{width:min(100%,520px);padding:32px;border:1px solid var(--line);border-radius:16px;background:var(--panel)}
+    .desktop-notice h1{margin-top:0}
+    .desktop-notice p{color:var(--muted)}
+    .desktop-notice a{display:inline-block;margin-top:12px;padding:12px 18px;border-radius:8px;background:var(--blue);color:#fff;text-decoration:none;font-weight:700}
+    @media (hover:hover) and (pointer:fine){.app{display:none}.desktop-notice{display:grid}}
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="bar"><span class="logo">JB</span><span class="brand">BoothBait · Air Hockey</span><span class="connection" id="connection"><i class="dot off"></i>povezivanje…</span></header>
+    <section class="board"><div class="stage" id="stage">
+      <canvas id="game" aria-label="Teren za air hokej"></canvas>
+      <div class="hud"><span>TI</span><b class="p" id="player-score">0</b><time id="clock">1:30</time><b class="j" id="junie-score">0</b><span>JUNIE</span></div>
+      <div class="chips" id="chips"></div>
+      <nav class="actions" aria-label="Kontrole"><button id="stop-button" title="Prekini meč">■</button><button id="fullscreen-button" title="Ceo ekran">⛶</button><button id="sound-button" title="Zvuk">🔊</button><button id="admin-button" title="Admin podešavanja" aria-label="Admin podešavanja">⚙</button></nav>
+      <div class="overlay" id="start-screen"><div class="dialog center"><h1>Možeš li da pobediš Junie?</h1><p id="intro">Ti si plavi igrač. Vodi palicu prstom po levoj polovini terena.</p><label class="topic-choice" for="question-topic">Koju temu pitanja želiš?<select id="question-topic" aria-label="Izaberi temu pitanja"><option value="all">Sve teme</option></select></label><p>Kada se pojavi pitanje za servis ili tvoj pak pokupi ikonicu, tačan odgovor ti otključava servis ili moć.</p><p><b>Igraj za rang-listu i nagrade.</b><br><span class="muted">Nagrada zavisi od tačnih odgovora tokom meča: 1–2 — pin; 3 — multitool ili oznaka za prtljag; 4 — Kodee; 5+ — šolja.</span></p><p class="muted" id="local-hint">Povezivanje sa serverom…</p><button class="primary big" id="start-button">Play against Junie</button></div></div>
+      <div class="overlay" id="question-screen" hidden><div class="dialog"><div class="muted" id="question-tag">Pitanje pre servisa</div><h2 id="question-text"></h2><div class="question-options" id="question-options"></div><div class="notice" id="question-result"></div><div class="muted" id="question-explanation"></div><progress id="question-time" max="5" value="5" style="width:100%"></progress></div></div>
+      <div class="overlay" id="end-screen" hidden><div class="dialog"><h2 id="end-title"></h2><p id="end-subtitle"></p><p id="end-commentary"></p><div class="stats" id="match-stats"></div><div class="row"><input id="nickname" maxlength="16" placeholder="Nadimak (do 16 znakova)" autocomplete="off"><button class="primary" id="submit-result">Sačuvaj rezultat</button></div><p class="notice" id="save-result"></p><div class="row"><button id="again-button" class="primary">Sledeća runda</button><button id="end-leaderboard">Pogledaj rang-listu</button></div></div></div>
+      <div class="overlay" id="leaderboard-screen" hidden><div class="dialog"><div class="row"><h2 style="margin-right:auto">Rang lista danas</h2><button id="close-leaderboard" aria-label="Zatvori">✕</button></div><div id="leaderboard-content"></div></div></div>
+    </div></section>
+    <footer class="foot">Air Hockey by <a href="https://www.jetbrains.com/" style="color:inherit">JetBrains</a> · <span id="mode-label">Klasik</span> · prstom prevuci palicu po svojoj polovini terena</footer>
+  </main>
+  <main class="desktop-notice">
+    <div class="desktop-notice-card">
+      <h1>Za igru koristi telefon ili tablet</h1>
+      <p>Na laptopu otvori kontrolnu tablu i prikaži QR kod. Skeniraj ga telefonom ili tabletom povezanim na istu Wi‑Fi mrežu.</p>
+      <a href="/admin">Otvori kontrolnu tablu</a>
+    </div>
+  </main>
+  <script src="/question-selection.js" defer></script>
+  <script src="/rewards.js" defer></script>
+  <script src="/game.js" defer></script>
+</body>
+</html>

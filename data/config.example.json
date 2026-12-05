@@ -1,0 +1,25 @@
+{
+  "adminPin": "CHANGE_THIS_BEFORE_USE",
+  "game": {
+    "dur": 90,
+    "mode": "classic",
+    "qTime": 5,
+    "aiLevel": 2,
+    "every": 12,
+    "speed": 1.0,
+    "goal": 180,
+    "taunt": true,
+    "symbols": {
+      "air": true,
+      "steer": true,
+      "junie": true,
+      "idea": true,
+      "kotlin": true,
+      "pycharm": true,
+      "webstorm": true,
+      "bug": true
+    }
+  },
+  "round": 0,
+  "cfgVer": 0
+}

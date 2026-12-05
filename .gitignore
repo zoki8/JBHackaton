@@ -1,0 +1,13 @@
+/data/*
+!/data/config.example.json
+build/
+.gradle/
+.kotlin/
+*.tmp
+.idea/
+out/
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store

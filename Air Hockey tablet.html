@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#141517">
+<title>Air Hockey by JetBrains</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: JetBrains IDE na sajmu: miran, precizan, a igra unutra je glasna
+   IDEA: cela igra je prozor IntelliJ IDEA New UI; teren je editor, Air je tool window, pitanja su popup kao Alt+Enter
+   PICTURE: teren u editoru, igraci u JetBrains plavoj i roze, simboli kao ikonice proizvoda
+   COLOUR and TYPE: IDE tamna #1E1F22 / #2B2D30, akcent #3574F0, roze #FF318C, boje proizvoda za simbole; Inter (osnova JetBrains Sans) + JetBrains Mono
+   LAYOUT: toolbar, levo Air panel, centar editor sa terenom, dole status bar; ispod 860px panel nestaje */
+:root{color-scheme:dark;--ed:#1E1F22;--tb:#2B2D30;--ln:#393B40;--pop:#2B2D30;--sel:#2E436E;--ink:#DFE1E5;--mute:#868A91;--acc:#3574F0;--p1:#3574F0;--p2:#FF318C;--ok:#5FB865;--bad:#DB5C5C;--warn:#F2C55C}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;overscroll-behavior:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}body{margin:0;background:#141517;color:var(--ink);font:14px/1.45 Inter,system-ui,sans-serif;overflow:hidden}
+button{font:inherit;color:inherit;background:transparent;border:0;border-radius:6px;cursor:pointer;min-height:32px;padding:4px 10px}
+button:hover{background:#ffffff12}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.ide{height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden;background:var(--ed)}
+.bar{display:flex;align-items:center;gap:6px;background:var(--tb);border-bottom:1px solid #1E1F22;padding:6px 10px;flex-wrap:wrap}
+.logo{width:26px;height:26px;border-radius:7px;background:linear-gradient(135deg,#3574F0,#FF318C);display:grid;place-items:center;font:800 11px/1 "JetBrains Mono",monospace;color:#fff;position:relative;overflow:hidden;flex:none}
+.proj{font-weight:600}.dd{color:var(--mute)}
+.sep{width:1px;height:20px;background:var(--ln);margin:0 4px}
+.mode{display:flex;align-items:center;gap:6px}.mode select{font:inherit;color:var(--ink);background:transparent;border:0;border-radius:6px;padding:6px 4px;cursor:pointer}
+.mode select:hover{background:#ffffff12}.mode option{background:var(--tb)}
+.run{color:var(--ok);font-size:16px;width:34px;padding:0}.stop{color:var(--bad);width:34px;padding:0}
+.score{margin-left:auto;display:flex;align-items:center;gap:10px;font:700 18px "JetBrains Mono",monospace}
+.score .a{color:var(--p1)}.score .b{color:var(--p2)}.score .nm{font:500 12px Inter,sans-serif;color:var(--mute)}
+.clock{font:700 15px "JetBrains Mono",monospace;background:#1E1F22;border-radius:6px;padding:4px 10px;min-width:64px;text-align:center}
+.clock.gold{color:var(--warn)}
+</style>
+<div class="ide">
+  <div hidden><select id="modeSel" aria-label="Mod igre"></select><select id="oppSel" aria-label="Protivnik"><option value="human">1 na 1</option><option value="agent">Ti vs Agent</option></select><button id="runBtn"></button><span id="sesCount"></span><div id="sess"></div><div id="log"></div><span id="tip"></span><span id="modeS"></span></div>
+<style>
+.main{flex:1;min-height:0;display:flex}.edit{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0}
+.sw{flex:1;min-height:0;container-type:size;display:grid;place-items:center;background:#141517}
+.hud{position:absolute;top:2.2%;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:14px;background:#2B2D30e8;border:1px solid #43454A;border-radius:12px;padding:6px 16px;z-index:2;white-space:nowrap}
+.hud .nm{font-size:13px;color:var(--mute)}.hud .sc{font:800 clamp(22px,2.6vw,34px)/1 "JetBrains Mono",monospace}.hud .a{color:var(--p1)}.hud .b{color:var(--p2)}
+.hud .clock{font:700 clamp(14px,1.5vw,18px) "JetBrains Mono",monospace;background:#1E1F22;border-radius:6px;padding:4px 10px;min-width:62px;text-align:center}.hud .clock.gold{color:var(--warn)}
+.chips{position:absolute;top:calc(2.2% + clamp(44px,4.6vw,56px));left:50%;transform:translateX(-50%);display:flex;gap:6px;z-index:2;pointer-events:none}
+.chip{display:flex;align-items:center;gap:6px;background:#2B2D30e8;border:1px solid #43454A;border-radius:999px;padding:3px 10px 3px 4px;font-size:12px;white-space:nowrap}.chip i{width:16px;height:16px;border-radius:4px}.chip b{font-family:"JetBrains Mono",monospace}
+.ctl{position:absolute;top:10px;right:10px;display:flex;gap:2px;z-index:5;opacity:.35;transition:opacity .2s}.ctl:hover,.ctl:focus-within{opacity:1}
+.stop{color:var(--bad)}
+.stripe{background:var(--tb);border-right:1px solid #1E1F22;display:flex;flex-direction:column;align-items:center;gap:6px;padding-top:8px}
+.stripe span{width:28px;height:28px;border-radius:6px;display:grid;place-items:center;font:700 10px "JetBrains Mono",monospace;color:var(--mute)}
+.stripe span.on{background:#ffffff14;color:var(--ink)}
+.tw{background:var(--tb);border-right:1px solid #1E1F22;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.tw h3{margin:0;padding:10px 12px 6px;font-size:13px;font-weight:600;display:flex;justify-content:space-between}
+.tw h3 small{color:var(--mute);font-weight:400}
+.sess{padding:0 8px;display:flex;flex-direction:column;gap:4px}
+.ses{display:grid;grid-template-columns:18px 1fr auto;gap:8px;align-items:center;padding:6px 8px;border-radius:6px;background:#ffffff08}
+.ses i{width:18px;height:18px;border-radius:5px;display:block}.ses b{font-weight:600;font-size:13px}.ses em{font-style:normal;color:var(--mute);font-size:12px;display:block}
+.ses .t{font:700 12px "JetBrains Mono",monospace;color:var(--mute)}
+.empty{color:var(--mute);font-size:12px;padding:6px 8px}
+.log{margin-top:auto;border-top:1px solid #1E1F22;padding:8px 12px;font:12px/1.6 "JetBrains Mono",monospace;color:var(--mute);height:150px;overflow:hidden;flex:none}
+.sess{overflow:auto;min-height:0}
+.log div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.log .hl{color:var(--ink)}
+.edit{display:flex;flex-direction:column;min-width:0;min-height:0}
+.sw{flex:1;min-height:0;container-type:size;display:grid;place-items:center;background:#18191B}
+.tabs{display:flex;background:var(--ed);border-bottom:1px solid var(--ln);font-size:13px}
+.tab{padding:8px 14px;color:var(--mute);border-bottom:2px solid transparent}.tab.on{color:var(--ink);border-bottom-color:var(--acc)}
+.tab .k{font-family:"JetBrains Mono",monospace;color:#A571E6;margin-right:6px}
+</style>
+  <div class="main">
+    <div class="edit">
+<style>
+.stage{position:relative;width:min(100cqw,calc(100cqh * 1000 / 560));aspect-ratio:1000/560;background:var(--ed);overflow:hidden;user-select:none;-webkit-user-select:none}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+.ov{position:absolute;inset:0;display:none;align-items:safe center;justify-content:center;background:#0e0f1199;padding:14px;overflow:auto;z-index:3}
+.ov.on{display:flex}
+.pop{background:var(--pop);border:1px solid #43454A;border-radius:10px;box-shadow:0 12px 40px #000a;width:min(560px,100%)}
+.pop .hd{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--ln);font-size:12px;color:var(--mute)}
+.pop .hd b{color:var(--ink);font-weight:600}
+.pop .q{padding:14px 16px 8px;font-size:clamp(17px,2.2vw,22px);font-weight:600;line-height:1.25}
+.pop .q .kc{font-size:.8em}
+.opts{padding:4px 6px 8px}
+.opt{display:flex;align-items:center;gap:10px;padding:10px 10px;border-radius:6px;font-size:16px}
+.opt.right{background:#5fb86533;outline:1px solid var(--ok)}.opt.wrong{background:#db5c5c33;outline:1px solid var(--bad)}
+.opt .txt{flex:1;display:flex;gap:5px;flex-wrap:wrap;align-items:center}
+.pk{min-width:40px;min-height:40px;border-radius:6px;font:800 15px "JetBrains Mono",monospace;padding:0 8px}
+.pk.a{background:#3574f033;color:#8fb2ff;border:1px solid #3574f0}.pk.b{background:#ff318c2e;color:#ff8cbf;border:1px solid #ff318c}
+.pk.a:hover{background:#3574f066}.pk.b:hover{background:#ff318c55}.pk[disabled]{opacity:.25;cursor:default}
+.kc{font:700 14px/1 "JetBrains Mono",monospace;background:#43454A;color:#fff;border-radius:4px;padding:5px 7px;border-bottom:2px solid #1E1F22}
+.qbar{height:3px;background:#ffffff14;margin:0 14px}.qbar i{display:block;height:100%;width:100%;background:var(--acc)}
+.res{padding:10px 16px 14px;font-size:13px;color:var(--mute);min-height:44px}.res b{color:var(--ink)}
+.sth{grid-column:1/-1;font:700 11px 'JetBrains Mono',monospace;letter-spacing:.06em;text-transform:uppercase;color:#9DA0A8}.dst{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:6px}.dst div{background:#2B2D30;border:1px solid #43454A;border-radius:8px;padding:6px 8px;display:flex;flex-direction:column}.dst b{font:700 16px 'JetBrains Mono',monospace;color:#fff}.dst span{font-size:11px;color:#9DA0A8}
+.badge.tb{background:#FC801D33;color:#FFB27A}.cd{font:700 .9em "JetBrains Mono",monospace;background:#1E1F22;border:1px solid #43454A;border-radius:4px;padding:1px 6px;white-space:nowrap}
+.badge{font:700 10px "JetBrains Mono",monospace;padding:2px 6px;border-radius:4px;background:#A571E633;color:#C9A5FF}
+</style>
+      <div class="sw"><div class="stage" id="stage">
+        <canvas id="cv" aria-label="Teren za air hokej"></canvas>
+        <div class="hud"><span class="nm" id="n0">Ti</span><span class="sc a" id="s0">0</span><span class="clock" id="clock">1:30</span><span class="sc b" id="s1">0</span><span class="nm" id="n1">Junie</span></div>
+        <div class="chips" id="chips"></div>
+        <div class="ctl"><button id="lbBtn" title="Rang lista dana" aria-label="Rang lista dana">&#127942;</button><button class="stop" id="stopBtn" title="Prekini me&#269;" aria-label="Prekini me&#269;">&#9632;</button><button id="fsBtn" title="Ceo ekran (F11)" aria-label="Ceo ekran">&#9974;</button><button id="soundBtn" aria-label="Zvuk">&#128264;</button><button id="setBtn" title="Pode&scaron;avanja (Ctrl+Alt+S)" aria-label="Pode&scaron;avanja">&#9881;</button></div>
+<style>
+.notes{position:absolute;right:12px;bottom:12px;display:flex;flex-direction:column;gap:8px;z-index:2;pointer-events:none;width:min(330px,60%)}
+.note{background:var(--pop);border:1px solid #43454A;border-radius:10px;padding:10px 12px;box-shadow:0 8px 24px #0009;display:grid;grid-template-columns:22px 1fr;gap:4px 10px;animation:in .25s ease-out}
+.note i{width:22px;height:22px;border-radius:6px;grid-row:span 2}.note b{font-size:13px}.note span{font-size:12px;color:var(--mute)}
+@keyframes in{from{opacity:0;transform:translateY(8px)}}
+.dlg{background:var(--pop);border:1px solid #43454A;border-radius:12px;box-shadow:0 16px 50px #000b;width:min(760px,100%);display:grid;grid-template-columns:230px minmax(0,1fr)}
+.dlg .ls{border-right:1px solid var(--ln);padding:10px 6px;display:flex;flex-direction:column;gap:2px}
+.dlg .ls h4{margin:4px 8px 8px;font-size:12px;color:var(--mute);font-weight:500}
+.mi{display:flex;align-items:center;gap:10px;text-align:left;padding:8px 10px}.mi.on{background:var(--sel)}
+.mi i{width:20px;height:20px;border-radius:5px;flex:none}
+.dlg .rt{padding:18px 20px;display:flex;flex-direction:column}
+.dlg h2{margin:0 0 6px;font-size:24px;line-height:1.1;font-weight:800}
+.dlg p{color:var(--mute);margin:0 0 12px}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:13px;margin-bottom:14px}.facts dt{color:var(--mute)}.facts dd{margin:0}
+.keys{font-size:12px;color:var(--mute);border-top:1px solid var(--ln);padding-top:10px;margin-top:auto}
+.prim{background:var(--acc);color:#fff;font-weight:600;padding:8px 18px;min-height:36px}.prim:hover{background:#4682fa}
+.btns{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
+.sec{border:1px solid var(--ln)}
+.syms{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}.syms span{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mute);background:#ffffff08;border-radius:6px;padding:3px 8px 3px 3px}.syms i{width:16px;height:16px;border-radius:4px}.syms b{color:var(--ink);font-weight:600}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}.seg button{border:1px solid var(--ln);text-align:left;padding:10px 12px;font-weight:600;display:flex;flex-direction:column}.seg small{font-weight:400;color:var(--mute);font-size:12px}.seg button.on{border-color:var(--acc);background:#3574f022}
+</style>
+        <div class="notes" id="notes"></div>
+
+        <div class="ov on" id="ovStart"><div class="pop splash" role="dialog" aria-label="Start">
+          <div class="sp-t">Mo&#382;e&scaron; li da pobedi&scaron; Junie?</div>
+          <div class="sp-m" id="mTitle"></div>
+          <div class="sp-m">Nagrade za ta&#269;ne odgovore tokom me&#269;a: 1–2 — pin; 3 — multitool ili oznaka za prtljag; 4 — Kodee; 5+ — &scaron;olja.</div>
+          <div class="sp-c">
+            <div class="pc a"><b>Ti &middot; leva strana</b><div class="kr" style="color:var(--mute)">Vodi palicu prstom po svojoj polovini.</div><div class="kr" style="color:var(--mute)">Pre servisa odgovori na pitanje o pre&#269;ici.</div></div>
+            <div class="pc b"><b id="p2name">Junie &middot; desna strana</b><div class="kr" style="color:var(--mute)">JetBrains AI agent, radi u Air-u.</div><div class="kr" style="color:var(--mute)">Koristi iste JetBrains alate kao ti.</div></div>
+          </div>
+          <div class="syms" id="symL" style="justify-content:center"></div>
+          <div class="splb" id="spLb"></div>
+          <button class="prim big" id="startBtn">Dodirni za po&#269;etak</button>
+          <div class="sp-k" id="kingS" hidden></div>
+        </div></div>
+
+        <div class="ov qov" id="ovQ" role="dialog" aria-label="Pitanje">
+          <div class="pop qh p1" id="qh0"></div>
+          <div class="pop qh p2" id="qh1"></div>
+          <div class="qfoot"><span id="qHead"></span><div class="qbar"><i id="qBar"></i></div><span id="qWin"></span></div>
+        </div>
+
+        <div class="ov" id="ovEnd"><div class="pop" style="width:min(720px,100%)" role="dialog" aria-label="Kraj me&#269;a">
+          <span id="endMode" hidden></span>
+          <div style="padding:16px 18px 4px"><h2 id="endTitle" style="margin:0;font-size:clamp(22px,3vw,30px);font-weight:800"></h2><div id="endKing" style="color:var(--mute);margin-top:4px"></div></div>
+          <div class="stats" id="endStats"></div>
+          <div style="margin:0 18px;padding:10px 12px;border-radius:8px;background:#F2C55C1f;border:1px solid #F2C55C55;font-size:13px">Poka&#382;ite ovaj ekran nekome sa JetBrains &scaron;tanda i preuzmite nagradu.</div>
+          <div class="btns" style="padding:0 18px 16px"><button class="sec" id="lbBtn3" hidden></button><button class="sec" id="menuBtn" hidden></button><button class="prim big" id="againBtn">Slede&#263;i me&#269;</button></div>
+        </div></div>
+<style>
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:12px 18px}
+.st{border:1px solid var(--ln);border-radius:10px;padding:12px;border-top:3px solid var(--p1)}.st.b{border-top-color:var(--p2)}
+.st h3{margin:0;font-size:12px;color:var(--mute);font-weight:500}.st .ttl{font-weight:800;font-size:18px;margin:4px 0 2px}.st .tl{font-size:13px;color:var(--mute);margin-bottom:8px}
+.st dl{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:0;font-size:13px}.st dt{white-space:nowrap;color:var(--mute)}.st dd{margin:0;text-align:right;font-family:"JetBrains Mono",monospace;overflow-wrap:anywhere}
+.splash{width:min(640px,100%);padding:clamp(18px,3vw,30px);text-align:center}
+.sp-t{font-size:clamp(26px,3.6vw,40px);font-weight:800;line-height:1.05}.sp-m{color:var(--mute);margin:8px 0 18px}
+.sp-c{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:16px}
+.pc{border:1px solid var(--ln);border-top:3px solid var(--p1);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:8px;align-items:center}.pc.b{border-top-color:var(--p2)}
+.kr{display:flex;gap:5px;align-items:center}.kr em{font-style:normal;color:var(--mute);font-size:12px;margin-left:6px}
+.big{font-size:18px;padding:12px 28px;min-height:48px}.sp-k{color:var(--mute);font-size:13px;margin-top:12px}
+.splb{margin:0 auto 14px;max-width:360px;text-align:left;font-size:14px}.splb h4{margin:0 0 6px;font-size:12px;color:var(--mute);font-weight:500;text-align:center}.splb .r{display:flex;gap:10px;padding:4px 10px;border-radius:6px}.splb .r:nth-child(-n+4){background:#F2C55C14}.splb .r b{font-family:"JetBrains Mono",monospace;letter-spacing:.08em}.splb .r span:last-child{margin-left:auto;font-family:"JetBrains Mono",monospace}.splb .r i{font-style:normal;color:var(--mute);width:18px}
+.psec{border-bottom:1px solid var(--ln);padding-bottom:12px;margin-bottom:12px}.ml{display:flex;gap:6px}.ml .mi{border:1px solid var(--ln)}
+.st .jb{font:800 28px "JetBrains Mono",monospace;margin:6px 0 0}.st .jb small{font:500 12px Inter,sans-serif;color:var(--mute)}
+.opt.tap{width:100%;text-align:left;border:1px solid var(--ln);margin:6px 0;min-height:56px;font-size:16px;color:var(--ink);background:#ffffff06}
+.opt.tap.a:active{background:#3574f033}.opt.tap.b:active{background:#ff318c33}.opt.tap .ab{font:700 12px "JetBrains Mono",monospace;color:var(--mute);margin-left:auto}
+.opt.tap[disabled]{cursor:default}.opt.tap.right{background:#5fb86533;border-color:var(--ok)}.opt.tap.wrong{background:#db5c5c33;border-color:var(--bad)}.opt.tap.sel{border-color:#868A91}.qh .opts{padding:4px 12px 4px}
+.qov.rot.on{gap:2%;padding:2% 2% 9%}.qov.rot .qh{justify-self:center}.qov.rot .qh.p1{transform:rotate(90deg)}.qov.rot .qh.p2{transform:rotate(-90deg)}
+.qov.one.on{grid-template-columns:minmax(0,560px)!important;justify-content:center}.qov.one .qh.off{display:none}
+.qov.on{display:grid;grid-template-columns:1fr 1fr;gap:6%;align-items:center;padding:5% 4% 12%;background:#0e0f11b3}
+.qh{width:auto;justify-self:stretch;background:var(--pop);border:1px solid #43454A;border-top:3px solid var(--p1);border-radius:10px;box-shadow:0 12px 40px #000a;align-self:center}.qh.p2{border-top-color:var(--p2)}.qh.off{visibility:hidden}
+.qh .hd b.a{color:#8fb2ff}.qh .hd b.b{color:#ff8cbf}
+.qh .q{font-size:clamp(15px,1.8vw,21px)}.qh .opt{font-size:15px}
+.qh .opt.sel{background:#ffffff10;outline:1px solid #868A91}
+.qh .lock{padding:6px 16px 14px;font-size:13px;color:var(--mute);min-height:40px}.qh .lock b{color:var(--ink)}
+.qfoot{position:absolute;left:50%;bottom:4%;transform:translateX(-50%);width:min(560px,80%);text-align:center;font-size:13px;color:var(--mute)}
+.qfoot .qbar{margin:6px 0}.qfoot #qWin{display:block;font-size:15px;color:var(--ink);font-weight:600;min-height:22px}
+.lbt{padding:6px 14px 14px;max-height:60vh;overflow:auto}
+.lbt table{width:100%;border-collapse:collapse;font-size:14px}.lbt th{text-align:left;color:var(--mute);font-weight:500;font-size:12px;padding:6px 8px;border-bottom:1px solid var(--ln)}
+.lbt td{padding:8px;border-bottom:1px solid #393B4066}.lbt td.n{text-align:right;font-family:"JetBrains Mono",monospace}.lbt .nick{font:700 15px "JetBrains Mono",monospace;letter-spacing:.08em}
+.lbt tr.top td{background:#F2C55C14}.lbt tr.me td{background:#3574f02e}.prize-tag{font:700 10px "JetBrains Mono",monospace;padding:2px 6px;border-radius:4px;background:#7F52FF33;color:#C9B5FF;margin-left:6px}
+.lbe{color:var(--mute);text-align:center;padding:24px 0}
+.prize{margin-top:10px;padding:8px 10px;border-radius:8px;background:#ffffff0a;font-size:13px}.prize b{color:var(--warn)}
+.nickf{display:flex;gap:6px;margin-top:8px}.nickf input{width:90px;font:700 16px "JetBrains Mono",monospace;letter-spacing:.15em;text-transform:uppercase;padding:6px 8px;border-radius:6px;border:1px solid var(--ln);background:var(--ed);color:var(--ink)}
+.nickf button{border:1px solid var(--ln)}.nickok{margin-top:8px;font-size:13px;color:var(--ok)}
+.form{display:grid;grid-template-columns:1fr auto;gap:8px 14px;align-items:center}
+.form input[type=number]{width:90px;font:15px Inter,sans-serif;padding:6px 8px;border-radius:6px;border:1px solid var(--ln);background:var(--ed);color:var(--ink)}
+.form input[type=checkbox]{width:18px;height:18px;accent-color:var(--acc)}
+.form .full{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px}
+</style>
+        <div class="ov" id="ovLb"><div class="pop" style="width:min(560px,100%)" role="dialog" aria-label="Rang lista dana">
+          <div class="hd"><b>Rang lista dana</b><span id="lbDate"></span><button style="margin-left:auto" id="lbClose" aria-label="Zatvori">&#10005;</button></div>
+          <div style="padding:10px 14px 4px;font-size:13px;color:var(--mute)">Nagrada zavisi od tačnih odgovora tokom meča, ne od mesta na ovoj hokej-rang-listi: 1–2 — pin; 3 — multitool ili oznaka za prtljag; 4 — Kodee; 5+ — šolja. Računa se najbolji rezultat po nadimku.</div>
+          <div class="lbt" id="lbTable"></div>
+        </div></div>
+        <div class="ov" id="ovSet"><div class="pop" style="width:min(520px,100%)" role="dialog" aria-label="Pode&scaron;avanja">
+          <div class="hd"><b>Za promotera</b><span>mod, protivnik i pode&scaron;avanja</span></div>
+          <div style="padding:14px 16px"><div class="psec"><div class="ml" id="modeList"></div><p id="mDesc" style="color:var(--mute);font-size:13px;margin:6px 0 10px"></p>
+            <div class="seg" hidden></div>
+            <dl class="facts" id="mFacts" style="display:none"></dl><button class="sec" id="lbBtn2">&#127942; Rang lista dana</button></div><div class="form" id="setForm"></div>
+          <div class="btns"><button class="sec" id="lbReset">Obriši rang listu</button><button class="sec" id="resetSet">Vrati podrazumevano</button><button class="sec" id="closeSet">Otka&#382;i</button><button class="prim" id="saveSet">Sa&#269;uvaj</button></div></div>
+        </div></div>
+      </div></div>
+    </div>
+  </div>
+<style>
+.status{display:flex;gap:16px;align-items:center;background:var(--tb);border-top:1px solid #1E1F22;padding:5px 12px;font-size:12px;color:var(--mute);flex-wrap:wrap}
+.status b{color:var(--ink);font-weight:500}.status .r{margin-left:auto;display:flex;gap:16px;flex-wrap:wrap}
+.legend{max-width:1240px;margin:0 auto 24px;padding:0 4px;display:flex;flex-wrap:wrap;gap:8px}
+.lg{display:flex;align-items:center;gap:8px;background:var(--tb);border:1px solid var(--ln);border-radius:8px;padding:6px 10px;font-size:12px;color:var(--mute)}
+.lg i{width:16px;height:16px;border-radius:4px;flex:none}.lg b{color:var(--ink)}
+@media (max-width:860px){.main{grid-template-columns:minmax(0,1fr)}.stripe,.tw{display:none}.dlg{grid-template-columns:1fr}.dlg .ls{border-right:0;border-bottom:1px solid var(--ln);flex-direction:row;flex-wrap:wrap}.dlg .ls h4{width:100%}}
+@media (max-width:700px){.ov{position:fixed}.stats{grid-template-columns:1fr}.score .nm{display:none}}
+</style>
+
+</div>
+
+<script>
+{
+const W=1000,H=560,PR=17,MR=34,SR=24;
+const SYM={
+ air:{c:['#7B61FF','#FF318C'],l:'Air',t:'Air: 3 agenta paralelno',d:'Pak se deli na 3, kao više agenata u isto vreme.'},
+ steer:{c:['#FC801D','#FDB60D'],l:'ST',t:'Steer: usmeri agenta',d:'3 s pak skreće ka tvojoj palici.'},
+ junie:{c:['#DD1265','#FDB60D'],l:'RD',t:'Rider golman',d:'5 s AI golman čuva tvoj gol.'},
+ idea:{c:['#087CFA','#FE315D'],l:'IJ',t:'IntelliJ IDEA vidi unapred',d:'6 s se vidi putanja paka.'},
+ kotlin:{c:['#7F52FF','#E54857'],l:'Kt',t:'Kotlin: duplo brže',d:'5 s pak leti mnogo brže.'},
+ pycharm:{c:['#21D789','#FCF84A'],l:'PC',t:'PyCharm: pak sam nalazi gol',d:'4 s pak skreće ka protivničkom golu.'},
+ webstorm:{c:['#07C3F2','#FCF84A'],l:'WS',t:'WebStorm: veća palica',d:'6 s tvoja palica je veća.'},
+ bug:{c:['#DB5C5C','#6B2B2B'],l:'Bug',t:'Bug kod protivnika',d:'4 s protivnik upravlja naopako.'}
+};
+/* prečice: Windows/Linux keymap; top = sa zvanične JetBrains liste Top 15 IntelliJ IDEA Shortcuts */
+const SC=[
+['Alt+Enter','Brze popravke i predlozi',1],['F2','Skoči na sledeću grešku',1],['Alt+1','Otvori Project prozor',1],['Esc','Vrati fokus u editor',1],
+['Ctrl+E','Nedavni fajlovi',1],['Ctrl+B','Idi na deklaraciju',1],['Alt+F7','Gde se sve koristi',1],['Ctrl Ctrl','Run Anything',1],
+['Ctrl+W','Proširi selekciju',1],['Ctrl+/','Zakomentariši liniju',1],['Ctrl+Shift+Enter','Završi naredbu',1],['Ctrl+Alt+L','Formatiraj kod',1],
+['Ctrl+Alt+Shift+T','Meni refaktorisanja',1],['Ctrl+Shift+A','Pronađi akciju',1],['Shift Shift','Traži svuda',1],
+['Shift+F6','Preimenuj svuda',0],['Ctrl+D','Dupliraj liniju',0],['Ctrl+Y','Obriši liniju',0],['Ctrl+Alt+M','Izdvoji metodu',0],['Ctrl+Alt+V','Izdvoji promenljivu',0],
+['Alt+Insert','Generiši konstruktor i gettere',0],['Shift+F10','Pokreni program',0],['Shift+F9','Pokreni debug',0],['Ctrl+Alt+O','Sredi importe',0],
+['Ctrl+N','Idi na klasu',0],['Ctrl+Shift+N','Idi na fajl',0],['Ctrl+Alt+S','Otvori podešavanja',0],['Ctrl+Shift+V','Istorija clipboarda',0],
+['Ctrl+Shift+F','Traži u svim fajlovima',0],['Ctrl+Alt+T','Obmotaj u try, if, for',0],['Alt+J','Selektuj sledeće isto',0],['Ctrl+Space','Dopuna koda',0],
+['Ctrl+P','Parametri metode',0],['Ctrl+Q','Brza dokumentacija',0],['Ctrl+F12','Struktura fajla',0],['Ctrl+G','Idi na liniju',0],['Ctrl+Shift+W','Smanji selekciju',0]
+];
+const TECH=[
+['Java','Šta ispisuje `1 + 2 + "a"`?','"3a"','"12a"','Sabiranje ide s leva: 1+2=3, pa tek onda spajanje sa "a".'],
+['Java','Šta ispisuje `"a" + 1 + 2`?','"a12"','"a3"','Čim je levo String, sve dalje se spaja kao tekst.'],
+['Java','`0.1 + 0.2 == 0.3` je…','false','true','double ne može tačno da predstavi 0.1, pa zbir nije tačno 0.3.'],
+['Java','`Integer a=127, b=127; a == b`','true','false','Integer keš čuva vrednosti od -128 do 127, pa je to isti objekat.'],
+['Java','`Integer a=128, b=128; a == b`','false','true','128 je van keša, pa su to dva objekta; poredi se sa equals.'],
+['Java','`==` za dva Stringa poredi…','reference','sadržaj','Za sadržaj se koristi equals().'],
+['Java','Koliko bajtova ima `int`?','4','8','int je 32-bitni, long je 64-bitni.'],
+['Java','`list.get(5)` na listi od 3 elementa baca…','IndexOutOfBoundsException','NullPointerException','Indeks je van opsega liste.'],
+['Java','`final` promenljiva…','ne može ponovo da se dodeli','ne može da se čita','final zaključava dodelu, ne i objekat na koji pokazuje.'],
+['Java','Java `record` je…','nepromenljiva klasa podataka','klasa koja snima log','record sam pravi konstruktor, gettere, equals i hashCode.'],
+['Java','Garbage Collector briše…','objekte na koje niko ne pokazuje','sve statičke promenljive','GC oslobađa memoriju nedostupnih objekata.'],
+['Java','Interfejs od Jave 8 može da ima…','default metode','konstruktore','default metode imaju telo u samom interfejsu.'],
+['Java','Rekurzija bez izlaza baca…','StackOverflowError','OutOfMemoryError','Svaki poziv puni stek dok se ne prepuni.'],
+['Kotlin','`val` u Kotlinu znači…','ne može ponovo da se dodeli','promenljiva koja se menja','var se menja, val ne.'],
+['Kotlin','Operator `?.` je…','safe call','ternarni operator','Poziva metodu samo ako vrednost nije null.'],
+['Kotlin','Operator `?:` se zove…','Elvis','Spread','Vraća desnu stranu ako je leva null.'],
+['Kotlin','`data class` sama pravi…','equals, hashCode, toString','main metodu','Plus copy() i componentN() funkcije.'],
+['Kotlin','Kotlin je napravila firma…','JetBrains','Google','Google ga je proglasio jezikom za Android, ali ga je napravio JetBrains.'],
+['Kotlin','`fun` u Kotlinu definiše…','funkciju','promenljivu','fun je ključna reč za funkcije.'],
+['Git','`git stash` radi…','privremeno skloni izmene','trajno obriše izmene','Izmene se vraćaju sa git stash pop.'],
+['Git','`git pull` je isto što i…','fetch + merge','push + merge','Podrazumevano spaja; sa --rebase radi rebase.'],
+['Git','`git commit --amend` …','menja poslednji commit','pravi novu granu','Dobro je samo dok commit nije pushovan.'],
+['Git','`git rebase main` …','prenosi tvoje commitove na vrh main-a','briše granu main','Istorija postaje linearna, ali se prepisuje.'],
+['Algoritmi','`HashMap.get` u proseku je…','O(1)','O(n)','Heš ga vodi direktno do kofe.'],
+['Algoritmi','Binarna pretraga je…','O(log n)','O(n)','Svakim korakom polovi niz, ali niz mora biti sortiran.'],
+['Algoritmi','Quicksort u proseku je…','O(n log n)','O(n²)','O(n²) je samo najgori slučaj.'],
+['Algoritmi','Stek (stack) radi po principu…','LIFO','FIFO','Poslednji ubačen, prvi izbačen.'],
+['Algoritmi','Red (queue) radi po principu…','FIFO','LIFO','Prvi ubačen, prvi izbačen.'],
+['Web','HTTP status `404` znači…','resurs nije pronađen','server je pao','Za grešku servera je 500.'],
+['Web','HTTP status `500` znači…','greška na serveru','nisi prijavljen','Za neprijavljenog je 401.'],
+['Web','HTTP `GET` zahtev treba da…','ne menja stanje na serveru','obriše resurs','GET je bezbedan i idempotentan.'],
+['SQL','`INNER JOIN` vraća…','samo redove koji se poklapaju','sve redove iz leve tabele','Sve iz leve vraća LEFT JOIN.'],
+['IntelliJ','Breakpoint u debageru…','zaustavi program na toj liniji','obriše tu liniju','Onda možeš da gledaš promenljive i ideš korak po korak.'],
+['IntelliJ','Local History u IntelliJ-u čuva…','izmene i bez Git-a','samo commitove','Spašava kad nešto obrišeš pre commita.'],
+['IntelliJ','Inspekcije u IntelliJ-u…','nalaze probleme dok kucaš','prevode kod u bajtkod','Alt+Enter onda nudi popravku.'],
+['Refaktor','Rename (`Shift+F6`) menja ime…','na svim mestima upotrebe','samo u otvorenom fajlu','IDE zna gde se simbol koristi, pa menja sve odjednom i bezbedno.'],
+['Refaktor','Extract Method (`Ctrl+Alt+M`) …','izdvaja selektovani kod u novu metodu','briše neiskorišćen kod','IDE sam pronalazi parametre i povratnu vrednost.'],
+['Refaktor','Inline Variable (`Ctrl+Alt+N`) …','zamenjuje promenljivu njenom vrednošću','pravi novu promenljivu','Suprotno od Extract Variable (Ctrl+Alt+V).'],
+['Refaktor','Safe Delete (`Alt+Delete`) …','prvo proveri da li se simbol negde koristi','briše bez provere','Ako postoji upotreba, IDE te upozori pre brisanja.'],
+['Refaktor','Find Usages (`Alt+F7`) prikazuje…','sva mesta gde se simbol koristi','sve fajlove u projektu','Prvi korak pre svake veće izmene.'],
+['Inspekcije','Siv (izbledeo) kod u IntelliJ-u znači…','da se nigde ne koristi','da ima grešku','Inspekcija Unused declaration. Safe Delete ga uklanja.'],
+['Inspekcije','`Alt+Enter` na podvučenom kodu nudi…','brzu popravku (quick-fix)','pokretanje testova','Isti taster za skoro svaki problem koji IDE pronađe.'],
+['Inspekcije','Qodana je…','inspekcije IntelliJ-a u CI-ju','novi JetBrains jezik','Iste provere kao u IDE-u, ali na svakom pull requestu.'],
+['AI agenti','AI agent se od četbota razlikuje jer…','sam koristi alate u petlji dok ne završi','piše duže odgovore','Misao, radnja preko alata, opažanje, i ponovo dok cilj nije gotov.'],
+['AI agenti','Poziv alata (tool call) koji model napiše je…','zahtev koji harness tek izvrši','već pokrenuta funkcija','Model samo predlaže poziv. Harness proverava dozvole i pokreće ga.'],
+['AI agenti','Harness agenta…','vrti petlju i pokreće alate','trenira model','Primeri: Codex, Claude Code, Junie.'],
+['AI agenti','MCP agentu daje…','pristup alatima i kontekstu','veći model','Preko MCP-a agent koristi pretragu, analizu i refaktorisanje iz IDE-a.'],
+['Air','ACP je protokol između…','agenta i IDE klijenta','modela i grafičke kartice','Agent Client Protocol. Zato u Air radi bilo koji ACP agent.'],
+['Air','Paralelne sesije u Air-u rade u…','zasebnim radnim stablima (worktree)','istom fajlu u isto vreme','Agenti se ne gaze, a ti biraš koji commit ostaje.'],
+['Air','Junie Lite je…','besplatna verzija Junie agenta','plaćeni dodatak za Javu','Dovoljna za manje zadatke. Jači modeli za teže probleme.'],
+['Air','Ko u Air-u odlučuje šta ulazi u commit?','programer','agent, sam od sebe','Agent predlaže, ti čitaš diff, pokrećeš testove i odlučuješ.'],
+['Air','Zašto agent sa IDE alatima ređe greši?','koristi determinističke alate umesto pogađanja','ima više RAM-a','Pravi refaktoring i analiza koda, uz manje potrošenih tokena.'],
+['Java','`Optional.get()` na praznom Optional-u baca…','NoSuchElementException','vraća null','Zato se koriste orElse ili ifPresent.'],
+['Java','`HashSet` dozvoljava duplikate?','ne','da','Duplikat se prepoznaje preko equals i hashCode.'],
+['Kotlin','`lateinit var` znači…','vrednost se dodeljuje kasnije','promenljiva je konstanta','Pristup pre dodele baca UninitializedPropertyAccessException.'],
+['Kotlin','`suspend fun` se koristi za…','korutine','statičke metode','Može da se pauzira bez blokiranja niti.'],
+['Git','`git cherry-pick <hash>` …','prenosi jedan commit na trenutnu granu','briše taj commit','Tako se iz paralelne Air sesije uzima samo dobar commit.'],
+['SQL','`WHERE` naspram `HAVING`: HAVING filtrira…','posle GROUP BY','pre FROM','HAVING radi nad grupama i agregatima.'],
+['Web','REST `PUT` je…','idempotentan','uvek pravi novi resurs','Isti zahtev ponovljen više puta daje isto stanje.']];
+
+const AIRQ=[['Air radi sa agentima koje već koristiš?','Tačno','Netačno','Air u IDE-u prepoznaje agente instalirane na tvom računaru.'],
+['Air pokreće više agenata paralelno?','Tačno','Netačno','Zato se Air pak deli na tri.'],
+['Za Air ti obavezno treba JetBrains AI pretplata?','Netačno','Tačno','Možeš da koristiš pretplate koje već imaš.'],
+['Agenti u Air-u koriste inteligenciju IDE-a da bi…','trošili manje tokena','radili bez interneta','IDE rešava upotrebe i tipove, pa agenti manje lutaju.'],
+['Besplatan agent uz JetBrains nalog?','Junie Lite','Copilot Pro','Junie Lite je besplatan uz JetBrains nalog.']];
+const MODES={
+ classic:{n:'Klasik',c:'#3574F0',d:'Ti protiv Junie, JetBrains AI agenta, 90 sekundi, pobeđuje ko da više golova. Pre svakog servisa samo ti dobijaš pitanje (najčešće tehničko: Java, Kotlin, Git, refaktorisanje, AI agenti). Tačno: tvoj servis. Netačno: servira Junie.',o:{}},
+ review:{n:'Code Review',c:'#F2C55C',d:'Tvoj gol mora da prođe review: odmah odgovaraš na pitanje. Tačno: gol se priznaje. Netačno: Changes requested, gol se poništava. Junijini golovi uvek važe.',o:{review:true}}
+};
+const DEF={goals:5,dur:90,golden:0,every:12,speed:1,questions:true,qTime:5,airMode:true,airEvery:3,maxStreak:5,goal:180,aiLevel:2,rotate:true,taunt:false,qMix:'mix',syms:{air:1,steer:1,junie:1,idea:1,kotlin:1,pycharm:1,webstorm:1,bug:1}};
+let cfg=load(),modeK='classic',opp='agent',M;
+function load(){try{const s=JSON.parse(localStorage.getItem('ah2-cfg')||'null');if(s)return Object.assign(structuredClone(DEF),s,{syms:Object.assign({},DEF.syms,s.syms||{})});}catch(e){}return structuredClone(DEF);}
+function saveCfg(){try{localStorage.setItem('ah2-cfg',JSON.stringify(cfg));}catch(e){}}
+function eff(){M=Object.assign({},cfg,MODES[modeK].o,{solo:opp==='agent',airMode:false});}
+
+const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const cv=$('cv'),ctx=cv.getContext('2d');let scale=1;
+const ro=new ResizeObserver(()=>{const r=cv.getBoundingClientRect(),d=devicePixelRatio||1;cv.width=Math.round(r.width*d);cv.height=Math.round(r.height*d);scale=cv.width/W;});ro.observe(cv);
+let ac=null,muted=false;
+function snd(f,d,type,v,f2){if(muted)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.type=type||'sine';o.frequency.value=f;if(f2)o.frequency.exponentialRampToValueAtTime(f2,ac.currentTime+d);g.gain.value=v||.12;g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+d);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d);}catch(e){}}
+$('soundBtn').onclick=()=>{muted=!muted;$('soundBtn').innerHTML=muted?'&#128263;':'&#128264;';};
+
+/* log, notifikacije, Air panel */
+const logL=[];function log(s,hl){logL.push([s,hl]);if(logL.length>10)logL.shift();$('log').innerHTML=logL.map(x=>'<div'+(x[1]?' class="hl"':'')+'>'+esc(x[0])+'</div>').join('');}
+function note(c,a,b){const n=document.createElement('div');n.className='note';n.innerHTML='<i style="background:linear-gradient(135deg,'+c[0]+','+c[1]+')"></i><b>'+esc(a)+'</b><span>'+esc(b)+'</span>';const box=$('notes');box.appendChild(n);while(box.children.length>3)box.firstChild.remove();setTimeout(()=>n.remove(),3200);}
+function tipOfDay(){const s=SC[Math.floor(Math.random()*SC.length)];$('tip').textContent=s[0]+' — '+s[1];return s;}
+tipOfDay();
+
+const EMPTY='<div class="empty">Nijedan agent ne radi. Pogodi simbol pakom:</div>'+Object.entries(SYM).map(([k,s])=>'<div class="ses" style="opacity:.7"><i style="background:linear-gradient(135deg,'+s.c[0]+','+s.c[1]+')"></i><div><b>'+s.t.split(':')[0]+'</b><em>'+s.d+'</em></div><span class="t">'+'345678'[Object.keys(SYM).indexOf(k)]+'</span></div>').join('');
+/* stanje */
+let P,pucks,sym,fx,phase='menu',tLeft,golden,symT,goalsTotal,lastQ=[],q,qT,qDone,qWho,qCb,king=null,pendingAir=false,aiQ=null;
+function mkP(i){return{i,x:i?W-120:120,y:H/2,tx:i?W-120:120,ty:H/2,vx:0,vy:0,score:0,correct:0,wrong:0,maxHit:0,saves:0,sym:{},bug:0,rej:0};}
+function reset(){eff();P=[mkP(0),mkP(1)];pucks=[];sym=null;fx={};tLeft=M.dur;golden=false;symT=M.every;goalsTotal=0;pendingAir=false;hud();}
+
+/* unos */
+const keys=new Set();
+addEventListener('keydown',e=>{const k=e.key,lk=k.toLowerCase();if(e.target.closest('input,select'))return;
+ if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(lk))e.preventDefault();keys.add(lk);
+ if(k==='Escape'&&$('ovLb').classList.contains('on')){closeLb();return;}
+ if(e.ctrlKey&&e.altKey&&lk==='s'){e.preventDefault();openSet();return;}
+ if(e.shiftKey&&k==='F10'){e.preventDefault();if(phase==='menu'||phase==='end')start();return;}
+ if(phase==='q'){if(k==='1')answer(0,0);if(k==='2')answer(0,1);if(!M.solo){if(k==='9')answer(1,0);if(k==='0')answer(1,1);}}
+ if((k==='Enter'||k===' ')&&(phase==='menu'||phase==='end')&&!$('ovSet').classList.contains('on')&&!$('ovLb').classList.contains('on'))start();
+ const di='34567890'.indexOf(k);if(di>=0&&phase==='play'&&pucks.length){const t=Object.keys(SYM)[di];if(pucks[0].last==null)pucks[0].last=0;activate(t,pucks[0].last,pucks[0]);}});
+addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
+const ptr=new Map();
+function fp(e){const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*W,y:(e.clientY-r.top)/r.height*H};}
+cv.addEventListener('pointerdown',e=>{const p=fp(e);const side=p.x<W/2?0:1;if(M&&M.solo&&side===1)return;ptr.set(e.pointerId,side);cv.setPointerCapture(e.pointerId);setT(side,p);});
+cv.addEventListener('pointermove',e=>{const p=fp(e);if(ptr.has(e.pointerId))return setT(ptr.get(e.pointerId),p);if(e.pointerType==='mouse'){const s=p.x<W/2?0:1;if(!(M&&M.solo&&s===1))setT(s,p);}});
+const up=e=>ptr.delete(e.pointerId);cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+function setT(i,p){if(!P)return;const pl=P[i];let x=p.x,y=p.y;if(fx.bug&&fx.bug.p===i){x=i?W*1.5-x:W/2-x;y=H-y;}pl.tx=x;pl.ty=y;pl.kb=false;}
+
+/* meni modova */
+function menu(){$('modeList').innerHTML=Object.entries(MODES).map(([k,m])=>'<button class="mi'+(k===modeK?' on':'')+'" data-m="'+k+'"><i style="background:'+m.c+'"></i>'+m.n+'</button>').join('');
+ document.querySelectorAll('.mi').forEach(b=>b.onclick=()=>{modeK=b.dataset.m;$('modeSel').value=modeK;menu();});
+ document.querySelectorAll('.seg button').forEach(b=>{b.classList.toggle('on',b.dataset.o===opp);b.setAttribute('aria-checked',b.dataset.o===opp);b.onclick=()=>{opp=b.dataset.o;$('oppSel').value=opp;menu();};});$('oppSel').value=opp;
+ eff();const m=MODES[modeK];$('mTitle').textContent=m.n+' \u00b7 '+M.dur+' sekundi';$('mDesc').textContent=m.d;
+ $('mFacts').innerHTML=[['Igrača',M.solo?'1 + AI agent':'2'],['Pobeda','više golova posle '+M.dur+' s'+(M.golden>0?', zatim zlatni gol':'; nerešeno: JetBrainer poeni')],['Pitanja',M.questions?(M.review?'posle gola, za strelca':'pre svakog servisa'):'nema'],['Simboli','na svakih '+M.every+' s']].map(r=>'<dt>'+r[0]+'</dt><dd>'+r[1]+'</dd>').join('');
+ $('modeS').textContent='Mod: '+m.n+'';}
+$('modeSel').innerHTML=Object.entries(MODES).map(([k,m])=>'<option value="'+k+'">'+m.n+'</option>').join('');
+$('oppSel').onchange=e=>{opp=e.target.value;if(phase==='play'||phase==='q'||phase==='pause')stopMatch();menu();};
+$('modeSel').onchange=e=>{modeK=e.target.value;if(phase==='play'||phase==='q'||phase==='pause')stopMatch();menu();};
+menu();
+
+/* tok meča */
+$('startBtn').onclick=start;$('runBtn').onclick=()=>{if(phase==='menu'||phase==='end')start();};$('stopBtn').onclick=()=>stopMatch();
+$('againBtn').onclick=start;$('menuBtn').onclick=()=>{$('ovEnd').classList.remove('on');phase='menu';menu();$('ovStart').classList.add('on');};
+function stopMatch(){phase='menu';pucks=[];fx={};['ovQ','ovEnd'].forEach(i=>$(i).classList.remove('on'));$('ovStart').classList.add('on');menu();log('Process finished with exit code 130');}
+function start(){spLb();reset();lastT=[];lastQ=[];['ovStart','ovEnd'].forEach(i=>$(i).classList.remove('on'));log('Meč počinje',1);snd(520,.15,'square',.08);nextServe(null);}
+function home(){P[0].x=P[0].tx=120;P[0].y=P[0].ty=H/2;P[1].x=P[1].tx=W-120;P[1].y=P[1].ty=H/2;}
+function nextServe(conceder){pucks=[];home();if(M.questions&&!M.review)ask([0],'Pitanje za pak','tačno: ti serviraš, netačno: servira Junie',sv=>serve(sv));else serve(conceder);}
+function serve(s){phase='play';const mk=(x,y)=>({x,y,vx:0,vy:0,last:null,cd:[0,0]});
+ if(M.multi){pucks=[mk(W/2,H/2),mk(W/2,H*.22),mk(W/2,H*.78)];}else pucks=[mk(s===null?W/2:(s===0?W*.3:W*.7),H/2)];
+ log(s===null?'Servis: sredina':'Servis: '+pname(s));
+ if(pendingAir){pendingAir=false;fx.airmode={t:5};note(['#7B61FF','#3574F0'],'Air mod','Oba igrača 5 s imaju AI palicu ispred gola');snd(300,.5,'sawtooth',.06,900);}}
+function pname(i){return i===1?'Junie':'Ti';}
+
+/* pitanja */
+function pickQ(){const mx=M.qMix||'mix';const r=mx==='tech'?(Math.random()<.15?0:.3):mx==='sc'?.9:Math.random();
+ if(r<.1){const a=AIRQ[Math.floor(Math.random()*AIRQ.length)];return{text:esc(a[0]),opts:[a[1],a[2]].map(t=>'<span>'+esc(t)+'</span>'),right:0,ex:a[3],badge:'Air'};}
+ if(r<.65){let i;do{i=Math.floor(Math.random()*TECH.length);}while(lastT.includes(i));lastT.push(i);if(lastT.length>20)lastT.shift();const t=TECH[i];
+  const cd=x=>esc(x).replace(/`([^`]+)`/g,'<code class="cd">$1</code>');return{text:cd(t[1]),opts:[t[2],t[3]].map(x=>'<span class="mono">'+esc(x)+'</span>'),right:0,ex:t[4],badge:'Tech \u00b7 '+t[0],tech:1};}
+ let i;do{i=Math.floor(Math.random()*SC.length);}while(lastQ.includes(i));lastQ.push(i);if(lastQ.length>14)lastQ.shift();
+ let j;do{j=Math.floor(Math.random()*SC.length);}while(j===i);const s=SC[i],d=SC[j],fwd=Math.random()<.6;
+ const kc=k=>k.split(/\+| /).map(x=>'<span class="kc">'+esc(x)+'</span>').join('');
+ return fwd?{text:'Prečica za: '+esc(s[1])+'?',opts:[kc(s[0]),kc(d[0])],right:0,ex:s[0]+' — '+s[1]+'.',badge:s[2]?'Top 15':''}
+  :{text:'Šta radi '+kc(s[0])+'?',opts:['<span>'+esc(s[1])+'</span>','<span>'+esc(d[1])+'</span>'],right:0,ex:s[0]+' — '+s[1]+'.',badge:s[2]?'Top 15':''};}
+let lastT=[];
+function ask(who,head,sub,cb){phase='q';q=pickQ();qT=M.qTime;qDone=false;qWho=who;qCb=cb;qAns={};qPerm=[0,1].map(()=>Math.random()<.5?[0,1]:[1,0]);qStart=performance.now();
+ $('qHead').textContent=head+' · '+sub;$('qWin').textContent='';
+ [0,1].forEach(p=>{const el=$('qh'+p),on=who.includes(p),ag=p===1&&M.solo,keys=p?['9','0']:['1','2'];el.classList.toggle('off',!on);if(!on){el.innerHTML='';return;}
+  el.innerHTML='<div class="hd"><b class="'+(p?'b':'a')+'">'+esc(pname(p))+'</b><span>'+(ag?'agent odgovara sam':'dodirni odgovor')+'</span><span style="margin-left:auto">'+(q.badge?'<span class="badge'+(q.tech?' tb':'')+'">'+q.badge+'</span>':'')+'</span></div><div class="q">'+q.text+'</div><div class="opts">'+
+  qPerm[p].map((oi,j)=>'<button class="opt tap '+(p?'b':'a')+'" data-p="'+p+'" data-j="'+j+'"'+(ag?' disabled':'')+'><span class="txt">'+q.opts[oi]+'</span><span class="ab">'+'AB'[j]+'</span></button>').join('')+'</div><div class="lock" id="ql'+p+'">'+(ag?'Agent razmišlja…':'Odgovori što brže.')+'</div>';});
+ $('ovQ').classList.toggle('one',who.length===1);document.querySelectorAll('#ovQ .tap').forEach(bt=>bt.onclick=()=>answer(+bt.dataset.p,+bt.dataset.j));const rot=M.rotate&&!M.solo;$('ovQ').classList.toggle('rot',rot);const hh=$('stage').clientHeight;[0,1].forEach(p=>$('qh'+p).style.width=rot?Math.min(470,hh*.86)+'px':'');
+ $('ovQ').classList.add('on');snd(880,.08,'square',.05);
+ aiQ=null;if(M.solo&&who.includes(1)){const lv=[.45,.6,.75][M.aiLevel-1]||.6,rj=qPerm[1].indexOf(q.right);aiQ={t:1.8+Math.random()*(3.8-M.aiLevel*.5),j:Math.random()<lv?rj:1-rj};}}
+function answer(p,j){if(phase!=='q'||qDone||!qWho.includes(p)||qAns[p])return;const t=(performance.now()-qStart)/1000,ok=qPerm[p][j]===q.right;qAns[p]={j,ok,t};
+ const el=$('qh'+p);el.querySelectorAll('.opt')[j].classList.add('sel');el.querySelectorAll('.tap').forEach(b=>b.disabled=true);
+ $('ql'+p).innerHTML='<b>Odgovoreno za '+t.toFixed(1)+' s.</b> Čeka se rezultat…';snd(520,.06,'square',.05);
+ if(qWho.every(x=>qAns[x]))resolveQ();}
+function resolveQ(){if(qDone)return;qDone=true;const ok=qWho.filter(p=>qAns[p]&&qAns[p].ok);let server=null,fast=null;
+ if(qWho.length===1){const p0=qWho[0];if(ok.length){server=p0;if(qAns[p0].t<2){fast=p0;P[p0].fast=(P[p0].fast||0)+1;}}else server=1-p0;}else if(ok.length===1)server=ok[0];else if(ok.length===2){server=qAns[0].t<=qAns[1].t?0:1;fast=server;P[server].fast=(P[server].fast||0)+1;}
+ qWho.forEach(p=>{const a=qAns[p],el=$('qh'+p);if(!el)return;const rows=el.querySelectorAll('.opt'),rj=qPerm[p].indexOf(q.right);rows[rj].classList.add('right');
+  if(a&&!a.ok)rows[a.j].classList.add('wrong');if(a){a.ok?P[p].correct++:P[p].wrong++;if(a.ok&&q.tech)P[p].tech=(P[p].tech||0)+1;}
+  $('ql'+p).innerHTML=!a?'<b>Bez odgovora.</b> '+esc(q.ex):'<b>'+(a.ok?'Tačno':'Netačno')+' za '+a.t.toFixed(1)+' s'+(fast===p?' · brži, +25 poena':'')+'.</b> '+esc(q.ex);});
+ const msg=qWho.length===1?(ok.length?'Tačno! Ti serviraš.'+(fast!==null?' Brzo, +25 poena.':''):(qAns[qWho[0]]?'Netačno.':'Vreme je isteklo.')+' Servira Junie.'):server===null?'Niko nije tačno odgovorio. Pak ide u sredinu.':(fast!==null?'Oba tačno, brži je '+pname(server)+'. Servira.':pname(server)+' jedini tačno. Servira.');
+ $('qWin').textContent=msg;if(M.taunt&&M.solo&&qWho.includes(0)){const a0=qAns[0];if(!a0||!a0.ok)setTimeout(()=>say(pick(TZ.wrong)),2300);else if(fast===0)setTimeout(()=>say(pick(TZ.fast)),2300);}log(msg,1);snd(ok.length?660:200,.25,ok.length?'triangle':'sawtooth',.1,ok.length?990:120);
+ const res={};qWho.forEach(p=>res[p]={ok:!!(qAns[p]&&qAns[p].ok)});setTimeout(()=>{$('ovQ').classList.remove('on');qCb(server,res);},2200);}
+function qTimeout(){resolveQ();}
+
+/* simboli */
+function activate(type,p,pk){const pl=P[p],s=SYM[type];pl.sym[type]=(pl.sym[type]||0)+1;burst(pk.x,pk.y,s.c,BIG[type]);
+ note(s.c,s.t,pname(p)+' · '+s.d);log('Agent '+s.l+' → '+pname(p),1);snd(500,.3,'triangle',.1,1200);
+ if(type==='air'){let sp=Math.hypot(pk.vx,pk.vy),a=Math.atan2(pk.vy,pk.vx);if(sp<300){sp=500;a=p?Math.PI:0;}for(const d of[-.4,.4])pucks.push({x:pk.x,y:pk.y,vx:Math.cos(a+d)*sp,vy:Math.sin(a+d)*sp,last:p,cd:[0,0],air:1});pk.air=1;fx.air={t:8};}
+ if(type==='steer')fx.steer={p,t:3};if(type==='junie')fx.junie={p,t:5};if(type==='idea')fx.idea={t:6};
+ if(type==='kotlin'){fx.kotlin={t:5};pucks.forEach(k=>{k.vx*=1.6;k.vy*=1.6;});}
+ if(type==='bug'){fx.bug={p:1-p,t:4};P[1-p].bug++;}
+ if(type==='pycharm')fx.pycharm={p,t:4};if(type==='webstorm')fx.webstorm={p,t:6};
+ if(p===1)say('Koristim '+s.t.split(':')[0]+'!');}
+
+/* golovi i kraj */
+function goal(sc){pucks=[];sym=null;fx={};symT=M.every;phase='pause';snd(220,.6,'sawtooth',.1,880);
+ if(M.review&&M.questions&&sc===0){log('Review zahtev: gol '+pname(sc),1);setTimeout(()=>{home();ask([sc],'Code Review','gol mora da prođe review: odgovara '+pname(sc),(sv,res)=>{if(res[sc].ok){note(['#5FB865','#21D789'],'Review approved','Gol za '+pname(sc)+' se prišnava');score(sc);}else{P[sc].rej++;note(['#DB5C5C','#6B2B2B'],'Changes requested','Gol je poništen');log('Gol poništen');after(sc);}});},600);}
+ else score(sc);}
+function score(sc){say(M.taunt?pick(sc?TZ.agentGoal:TZ.playerGoal):sc?pick(['Gol! Testovi prolaze ✓','Commit: +1 za agenta','Deploy uspešan.']):pick(['Hmm, to nisam predvideo.','Dobar potez. Učim.','Moram da pogledam diff.']));P[sc].score++;goalsTotal++;hud();note(sc?['#FF318C','#FC801D']:['#3574F0','#21D789'],'Gol! '+pname(sc),P[0].score+' : '+P[1].score);log('GOL '+pname(sc)+'  '+P[0].score+':'+P[1].score,1);snd(660,.4,'square',.07,330);
+ if(golden)return end();if(M.airMode&&goalsTotal%M.airEvery===0)pendingAir=true;after(sc);}
+function after(sc){phase='pause';setTimeout(()=>{if(phase==='pause')nextServe(1-sc);},900);}
+function end(){phase='end';pucks=[];fx={};sym=null;bub=null;const a=P[0],b=P[1];const ja=jbScore(a),jb=jbScore(b);let w=a.score>b.score?0:b.score>a.score?1:(ja>jb?0:jb>ja?1:null);a.win=w===0;b.win=w===1;statAdd(a,b,jbScore(a));
+ $('endMode').textContent=MODES[modeK].n+'';$('endTitle').textContent=w===null?'Nerešeno sa Junie!':w===0?'Pobedio si Junie!':'Junie je pobedila. Probaj opet!';
+ let km='';if(w!==null&&!(M.solo&&w===1)){if(king&&king.p===w)king.s++;else king={p:w,s:1};km=king.s>=M.maxStreak?pname(w)+' je JetBrainer dana sa '+king.s+' pobeda zaredom. Titula je slobodna.':pname(w)+' brani titulu JetBrainera: '+king.s+' zaredom. Sledeći izazivač?';if(king.s>=M.maxStreak)king=null;}
+ else if(w===1)km='Agent je bolji JetBrainer. Za sada. Probaj ponovo ili dovedi druga.';
+ $('endKing').textContent=M.taunt?'Junie: \u201e'+(w===0?TZ.lose:TZ.win)+'\u201c':'';$('kingS').textContent=king?'JetBrainer dana: '+pname(king.p)+' · '+king.s+' zaredom':'JetBrainer dana: —';
+ $('endStats').innerHTML=[0,1].map(i=>{const pl=P[i],o=P[1-i],tt=title(pl,o);return '<div class="st'+(i?' b':'')+'"><h3>'+pname(i)+'</h3><div class="ttl">'+tt[0]+'</div><div class="tl">'+tt[1]+'</div><div class="jb">'+jbScore(pl)+' <small>JetBrainer poena</small></div><div class="tl" style="margin-top:2px">'+jbParts(pl)+'</div>'+lbBlock(i)+'</div>';}).join('');
+ bindLb();
+ $('ovEnd').classList.add('on');log('Process finished with exit code 0',1);[523,659,784].forEach((f,i)=>setTimeout(()=>snd(f,.25,'square',.08),i*170));}
+function jbScore(p){return Math.max(0,p.score*100+p.correct*50+Object.values(p.sym).reduce((a,b)=>a+b,0)*20+p.saves*10+(p.fast||0)*25+(p.win?150:0)+(p.tech||0)*25-p.wrong*20);}
+function prizeForCorrectAnswers(correct){if(correct>=1&&correct<=2)return'Pin';if(correct===3)return'Multitool ili oznaka za prtljag';if(correct===4)return'Kodee';if(correct>=5)return'Šolja';return'Nema nagrade';}
+function jbParts(p){const sy=Object.values(p.sym).reduce((a,b)=>a+b,0),r=[];if(p.score)r.push(p.score+' gol \u00d7 100');if(p.correct)r.push(p.correct+' ta\u010dno \u00d7 50');if(p.tech)r.push(p.tech+' tehni\u010dko +25');if(p.fast)r.push(p.fast+' brzo \u00d7 25');if(sy)r.push(sy+' simbol \u00d7 20');if(p.saves)r.push(p.saves+' odbrana \u00d7 10');if(p.win)r.push('pobeda +150');if(p.wrong)r.push(p.wrong+' neta\u010dno \u2212 20');return r.join(' \u00b7 ')||'jo\u0161 ni\u0161ta';}
+function title(p,o){if((p.sym.air||0)>=2)return['Multi-Agent Maniak','Tri paka nisu haos, to je paralelizam.'];
+ if(p.correct>=3&&p.wrong===0)return['Shortcut Master','Miš ti ne treba. Nikad.'];
+ if(p.rej>=2)return['Changes Requested','Review te ne voli. Još.'];
+ if(p.bug>=2)return['Bug Victim','Levo je desno. Dobrodošao u debagovanje.'];
+ if(p.saves>=5&&p.saves>=o.saves)return['Zid','Kroz tebe ne prolazi ni pak ni bag.'];
+ if(p.maxHit>o.maxHit&&p.maxHit>500)return['Kotlin Speedster','Brže od kompajlera.'];
+ return['Junior Hokejaš','Svaki senior je počeo ovde.'];}
+
+/* fizika */
+function mr(i){return fx.webstorm&&fx.webstorm.p===i?MR*1.4:MR;}
+function bots(){const b=[],add=(i,r,j)=>b.push({i,x:i?W-62:62,y:H/2,r,j});if(fx.junie)add(fx.junie.p,30,1);if(fx.airmode){add(0,22);add(1,22);}
+ for(const bt of b){let t=H/2,best=1e9;for(const k of pucks){const d=Math.abs(k.x-bt.x);if(d<best){best=d;t=k.y;}}bt.y=Math.max(H/2-M.goal/2-10,Math.min(H/2+M.goal/2+10,t));}return b;}
+function hit(k,m,r,ow,mvx,mvy){const dx=k.x-m.x,dy=k.y-m.y,d=Math.hypot(dx,dy)||1;if(d>=PR+r)return;const nx=dx/d,ny=dy/d;k.x=m.x+nx*(PR+r);k.y=m.y+ny*(PR+r);
+ const rv=(k.vx-mvx)*nx+(k.vy-mvy)*ny;if(rv<0){const tow=ow===0?k.vx<-50:k.vx>50,third=ow===0?k.x<W/3:k.x>W*2/3;k.vx-=1.9*rv*nx;k.vy-=1.9*rv*ny;
+  if(k.cd[ow]<=0){const sp=Math.hypot(k.vx,k.vy),pl=P[ow];if(sp>pl.maxHit)pl.maxHit=sp;if(tow&&third)pl.saves++;k.cd[ow]=.15;snd(300+Math.min(sp,1500)/3,.05,'square',.06);}k.last=ow;if(ow===1&&M.solo){const cap=[600,750,900][M.aiLevel-1]||750,sp2=Math.hypot(k.vx,k.vy);if(sp2>cap){k.vx*=cap/sp2;k.vy*=cap/sp2;}}}}
+function aiMove(pl,dt){const sp=[340,470,640][M.aiLevel-1]||470,a=pl.ai||(pl.ai={s:'app',t:0,st:0});a.t-=dt;
+ let k=null,best=1e9;for(const p of pucks){if(p.x<W/2-10){p.seen=0;continue;}p.seen=(p.seen||0)+dt;if(p.seen<[.45,.3,.18][M.aiLevel-1])continue;const d=Math.hypot(p.x-pl.x,p.y-pl.y);if(d<best){best=d;k=p;}}
+ let tx=W-140,ty=H/2,v=sp;
+ if(!k){let n=pucks[0];for(const p of pucks)if(p.x>n.x)n=p;if(n)ty=H/2+(n.y-H/2)*.6;a.s='app';a.st=0;}
+ else{let dx=k.x+60,dy=k.y-H/2,dl=Math.hypot(dx,dy)||1;dx/=dl;dy/=dl;const R=PR+MR+6;
+  const bx=Math.max(W/2+MR,Math.min(W-MR,k.x+dx*R)),by=Math.max(MR,Math.min(H-MR,k.y+dy*R));
+  if(a.s==='rec'){tx=W-140;ty=H/2+(k.y-H/2)*.5;if(a.t<=0)a.s='app';}
+  else if(a.s==='str'){tx=k.x-dx*70;ty=k.y-dy*70+(a.err||0);v=sp*1.5;if(a.t<=0){a.s='rec';a.t=.55;}}
+  else if(a.s==='dstr'){}
+  else if(pl.x<k.x-8){tx=Math.min(W-MR,k.x+50);ty=k.y+(k.y<H/2?1:-1)*(R+26);}
+  else{tx=bx;ty=by;if(Math.hypot(pl.x-bx,pl.y-by)<16||Math.hypot(pl.x-k.x,pl.y-k.y)<R+4){a.s='str';a.t=.22;a.err=(Math.random()-.5)*(130-M.aiLevel*30);}}
+  if(a.s==='dstr'){let ux=k.x-pl.x,uy=k.y-pl.y;const ul=Math.hypot(ux,uy)||1;ux/=ul;uy/=ul;if(ux>0&&Math.abs(k.y-H/2)<M.goal/2+50){ux=0;uy=k.y>pl.y?1:-1;}tx=k.x+ux*70;ty=k.y+uy*70;v=sp*1.5;if(a.t<=0){a.s='rec';a.t=.55;}}
+  if(Math.hypot(k.vx,k.vy)<70){a.st+=dt;if(a.st>.8&&a.s!=='dstr'&&a.s!=='rec'){a.s='dstr';a.t=.35;a.st=0;}}else a.st=0;}
+ if(fx.bug&&fx.bug.p===1)ty=H-ty;
+ const ddx=tx-pl.tx,ddy=ty-pl.ty,d=Math.hypot(ddx,ddy),m=v*dt,f=d>m?m/d:1;pl.tx+=ddx*f;pl.ty+=ddy*f;}
+function step(dt){
+ if(phase==='q'&&aiQ&&!qDone){aiQ.t-=dt;if(aiQ.t<=0){const a=aiQ;aiQ=null;answer(1,a.j);}}
+ if(phase!=='play')return;
+ bubT-=dt;if(bubT<=0){bubT=5+Math.random()*4;if(!bub)say(pick(M.taunt&&Math.random()<.75?TZ.idle:IDLE));}
+ tLeft-=dt;if(tLeft<=0){if(!golden&&P[0].score===P[1].score&&M.golden>0){golden=true;tLeft=M.golden;note(['#F2C55C','#FC801D'],'Zlatni gol','Ko prvi da gol, pobeđuje');}else return end();}
+ for(const k in fx){fx[k].t-=dt;if(fx[k].t<=0){if(k==='air'&&pucks.length>1&&!M.multi)pucks=[pucks[0]];if(k==='kotlin')pucks.forEach(p=>{p.vx/=1.6;p.vy/=1.6;});delete fx[k];}}
+ const en=Object.keys(M.syms).filter(s=>M.syms[s]);
+ if(!sym&&en.length){symT-=dt;if(symT<=0){let sx=W/2,sy=H/2;for(let i=0;i<20;i++){sx=W/2+(Math.random()-.5)*120;sy=60+Math.random()*(H-120);if(pucks.every(k=>Math.hypot(k.x-sx,k.y-sy)>90))break;}sym={type:en[Math.floor(Math.random()*en.length)],x:sx,y:sy,born:performance.now()};symT=M.every;snd(1200,.1,'sine',.06);}}
+ for(const pl of P){if(M.solo&&pl.i===1)aiMove(pl,dt);else{const kb=pl.i===0?['w','s','a','d']:['arrowup','arrowdown','arrowleft','arrowright'];let ux=(keys.has(kb[3])?1:0)-(keys.has(kb[2])?1:0),uy=(keys.has(kb[1])?1:0)-(keys.has(kb[0])?1:0);
+  if(ux||uy){if(fx.bug&&fx.bug.p===pl.i){ux=-ux;uy=-uy;}if(!pl.kb){pl.tx=pl.x;pl.ty=pl.y;pl.kb=true;}pl.tx+=ux*720*dt;pl.ty+=uy*720*dt;}}
+  const lo=pl.i?W/2+MR:MR,hi=pl.i?W-MR:W/2-MR;pl.tx=Math.max(lo,Math.min(hi,pl.tx));pl.ty=Math.max(MR,Math.min(H-MR,pl.ty));
+  const dx=pl.tx-pl.x,dy=pl.ty-pl.y,d=Math.hypot(dx,dy),mx=(M.solo&&pl.i===1?1050:1800)*dt,f=d>mx?mx/d:1,ox=pl.x,oy=pl.y;pl.x+=dx*f;pl.y+=dy*f;pl.vx=(pl.x-ox)/dt;pl.vy=(pl.y-oy)/dt;}
+ const B=bots(),vmax=1500*M.speed*(fx.kotlin?1.6:1),fr=Math.pow(.82,dt);
+ for(const k of [...pucks]){k.cd[0]-=dt;k.cd[1]-=dt;if(fx.steer){const t=P[fx.steer.p];k.vy+=Math.max(-2600,Math.min(2600,(t.ty-k.y)*7))*dt;}
+  const cX=k.x<55?1:k.x>W-55?-1:0,cY=k.y<55?1:k.y>H-55?-1:0;if(cX&&cY){k.vx+=cX*900*dt;k.vy+=cY*900*dt;}
+  if(Math.hypot(k.vx,k.vy)<35){k.slow=(k.slow||0)+dt;if(k.slow>1.5){const ax=W/2-k.x,ay=H/2-k.y,al=Math.hypot(ax,ay)||1;k.vx+=ax/al*260;k.vy+=ay/al*260;k.slow=0;}}else k.slow=0;
+  if(fx.pycharm){const gx=fx.pycharm.p?0:W;k.vy+=Math.max(-1800,Math.min(1800,(H/2-k.y)*5))*dt;k.vx+=(gx?1:-1)*500*dt;}
+  k.x+=k.vx*dt;k.y+=k.vy*dt;k.vx*=fr;k.vy*=fr;for(const pl of P)hit(k,pl,mr(pl.i),pl.i,pl.vx,pl.vy);for(const b of B)hit(k,b,b.r,b.i,0,0);
+  const sp=Math.hypot(k.vx,k.vy);if(sp>vmax){k.vx*=vmax/sp;k.vy*=vmax/sp;}
+  if(k.y<PR){k.y=PR;k.vy=Math.abs(k.vy)*.9;}if(k.y>H-PR){k.y=H-PR;k.vy=-Math.abs(k.vy)*.9;}
+  const mouth=Math.abs(k.y-H/2)<M.goal/2-PR*.3;if(k.x<PR&&!mouth){k.x=PR;k.vx=Math.abs(k.vx)*.9;}if(k.x>W-PR&&!mouth){k.x=W-PR;k.vx=-Math.abs(k.vx)*.9;}
+  if(k.x<-PR)return goal(1);if(k.x>W+PR)return goal(0);
+  if(sym&&k.last!==null&&Math.hypot(k.x-sym.x,k.y-sym.y)<PR+SR){const t=sym.type;sym=null;activate(t,k.last,k);}}}
+
+/* crtanje */
+const BIG={pycharm:'PYCHARM →',webstorm:'WEBSTORM +',air:'AIR ×3',steer:'STEER',junie:'RIDER',idea:'IDEA',kotlin:'KOTLIN »',bug:'BUG!'};
+let parts=[],ftx=[];
+function burst(x,y,c,t){const now=performance.now();for(let i=0;i<26;i++){const a=Math.random()*Math.PI*2,v=120+Math.random()*320;parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,c:c[i%2],b:now,sq:Math.random()<.5});}const live=ftx.filter(f=>now-f.b<1100).length;ftx.push({x:Math.max(140,Math.min(W-140,x)),y:y-live*46,t,c,b:now});}
+function drawFx(now){parts=parts.filter(p=>now-p.b<700);for(const p of parts){const t=(now-p.b)/1000,a=1-t/.7;ctx.globalAlpha=Math.max(0,a);ctx.fillStyle=p.c;const px=p.x+p.vx*t*(1-t*.6),py=p.y+p.vy*t*(1-t*.6),r=4*a+1;if(p.sq){ctx.fillRect(px-r,py-r,r*2,r*2);}else{ctx.beginPath();ctx.arc(px,py,r,0,7);ctx.fill();}}
+ ftx=ftx.filter(f=>now-f.b<1100);for(const f of ftx){const t=(now-f.b)/1100,a=t<.15?t/.15:1-(t-.15)/.85;ctx.globalAlpha=Math.max(0,a);const g=ctx.createLinearGradient(f.x-90,0,f.x+90,0);g.addColorStop(0,f.c[0]);g.addColorStop(1,f.c[1]);ctx.fillStyle=g;ctx.font='800 '+(34+t*10)+'px "JetBrains Mono",monospace';ctx.textAlign='center';ctx.shadowColor=f.c[0];ctx.shadowBlur=18;ctx.fillText(f.t,f.x,f.y-30-t*50);ctx.shadowBlur=0;}
+ ctx.globalAlpha=1;}
+function icon(x,y,s,type,now,born){const c=SYM[type].c,age=(now-(born||0))/1000;
+ const eb=t=>{const k=1.70158;t-=1;return t*t*((k+1)*t+k)+1;};const sc=age<.5?Math.max(0,eb(age/.5)):1+Math.sin(now/240)*.05;
+ ctx.save();ctx.translate(x,y);
+ if(age<.4){ctx.globalAlpha=(1-age/.4)*.7;ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,0,s*(1+age/.4*2.2),0,7);ctx.stroke();ctx.globalAlpha=1;}
+ for(let k=0;k<2;k++){const ph=((now/1000+k*.7)%1.4)/1.4;ctx.globalAlpha=(1-ph)*.45;ctx.strokeStyle=c[k];ctx.lineWidth=2;ctx.beginPath();ctx.roundRect(-s*(1.15+ph*.9),-s*(1.15+ph*.9),s*2*(1.15+ph*.9),s*2*(1.15+ph*.9),s*.5);ctx.stroke();}
+ ctx.globalAlpha=1;ctx.scale(sc,sc);ctx.rotate(Math.sin(now/500)*.08);
+ ctx.shadowColor=c[0];ctx.shadowBlur=26;
+ let g;try{g=ctx.createConicGradient(now/700,0,0);g.addColorStop(0,c[0]);g.addColorStop(.5,c[1]);g.addColorStop(1,c[0]);}catch(e){g=ctx.createLinearGradient(-s,-s,s,s);g.addColorStop(0,c[0]);g.addColorStop(1,c[1]);}
+ ctx.fillStyle=g;ctx.beginPath();ctx.roundRect(-s,-s,2*s,2*s,s*.32);ctx.fill();ctx.shadowBlur=0;
+ ctx.fillStyle='#ffffff2e';ctx.beginPath();ctx.roundRect(-s+3,-s+3,2*s-6,s*.8,s*.25);ctx.fill();
+ ctx.fillStyle='#fff';ctx.font='800 '+(s*(SYM[type].l.length>2?.55:.7))+'px "JetBrains Mono",monospace';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(SYM[type].l,0,2);ctx.textBaseline='alphabetic';
+ ctx.rotate(-Math.sin(now/500)*.08);for(let i=0;i<3;i++){const a=now/520+i*Math.PI*2/3,r=s*1.55;ctx.fillStyle=i?c[i%2]:'#fff';ctx.beginPath();ctx.arc(Math.cos(a)*r,Math.sin(a)*r,3.2,0,7);ctx.fill();}
+ ctx.restore();}
+
+const ADS=[['JetBrains Air','#7B61FF','#FF318C'],['IntelliJ IDEA','#087CFA','#FE315D'],['Kotlin','#7F52FF','#E54857'],['PyCharm','#21D789','#FCF84A'],['WebStorm','#07C3F2','#FCF84A'],['Junie','#21D789','#07C3F2']];
+function boards(now){ctx.save();ctx.font='800 15px "JetBrains Mono",monospace';ctx.textBaseline='middle';ctx.globalAlpha=.32;
+ const gap=60,ws=ADS.map(a=>ctx.measureText(a[0]).width+gap),tot=ws.reduce((a,b)=>a+b,0);
+ for(const [y,dir] of [[14,1],[H-14,-1]]){let off=((now/40)*dir)%tot;if(off>0)off-=tot;let x=off;while(x<W){for(let i=0;i<ADS.length;i++){const a=ADS[i],g=ctx.createLinearGradient(x,0,x+ws[i]-gap,0);g.addColorStop(0,a[1]);g.addColorStop(1,a[2]);ctx.fillStyle=g;ctx.textAlign='left';ctx.fillText(a[0],x,y);x+=ws[i];}}}
+ ctx.globalAlpha=.07;ctx.font='800 64px "JetBrains Mono",monospace';ctx.textAlign='center';const g2=ctx.createLinearGradient(W/2-60,0,W/2+60,0);g2.addColorStop(0,'#7B61FF');g2.addColorStop(1,'#FF318C');ctx.fillStyle=g2;ctx.fillText('Air',W/2,H/2+2);
+ ctx.restore();}
+
+const TZ={idle:['Je l\' ti to igraš ili čekaš autobus?','Moja baka brže pomera miš.','Probaj Alt+Enter, možda pomogne.','Treniram na milion mečeva. A ti?','Ctrl+Z ti ovde neće pomoći.','Ovo mi nije ni prava jačina.','Ajde bar se potrudi malo.','Da ti nabavim Junie Lite? Trebaće ti.','Ti si onaj što piše kod u Notepadu?'],
+ agentGoal:['Gol! Kao da kodiraš bez IDE-a.','Lakše od Hello World.','Commit, push, gol. Rutina.','Ni unit testovi te ne bi spasili.','Ovo ide u moj portfolio.'],
+ playerGoal:['Sreća. Ne računa se.','Dobro, dobro… bug u mom kodu.','Tek se zagrevam.','Prijaviću to kao bug.','Uživaj dok traje.'],
+ wrong:['Ne znaš prečicu? Ozbiljno?','Miš ti je najbolji drug, a?','Prečice ti nisu jača strana.','I ja sam nekad bila junior.'],
+ fast:['Ok, brzo. Slučajno.','Videćemo sledeće pitanje.'],
+ win:'GG EZ. Vrati se kad naučiš prečice.',lose:'Traži revanš. Odmah. Sledeći meč!'};
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+let bub=null,bubT=4;
+const IDLE=['Ja sam Junie, agent iz JetBrains-a','Radim u JetBrains Air-u','IntelliJ mi kaže gde ide pak','Analiziram putanju…','Pregledam tvoj potez…','Refaktorišem odbranu','Kotlin je brži od tebe'];
+function say(t){bub={t,b:performance.now()};}
+function drawBub(now){if(!bub||!P)return;const a=(now-bub.b)/1000;if(a>3.4){bub=null;return;}const pl=P[1];ctx.save();ctx.globalAlpha=a<.15?a/.15:a>3?(3.4-a)/.4:1;ctx.font='600 16px Inter,sans-serif';const w=ctx.measureText(bub.t).width+20,x=Math.max(8,Math.min(W-w-8,pl.x-w/2)),y=pl.y-MR-46<8?pl.y+MR+12:pl.y-MR-46;
+ ctx.fillStyle='#2B2D30f2';ctx.strokeStyle='#FF318C';ctx.lineWidth=1.5;ctx.beginPath();ctx.roundRect(x,y,w,34,8);ctx.fill();ctx.stroke();ctx.fillStyle='#DFE1E5';ctx.textBaseline='middle';ctx.textAlign='left';ctx.fillText(bub.t,x+10,y+17);ctx.restore();}
+function draw(now){ctx.setTransform(scale,0,0,scale,0,0);ctx.fillStyle='#1E1F22';ctx.fillRect(0,0,W,H);
+ ctx.fillStyle='#ffffff09';for(let y=28;y<H;y+=28)ctx.fillRect(0,y,W,1);
+ 
+ const gl=(x,c)=>{const g=ctx.createRadialGradient(x,H/2,0,x,H/2,260);g.addColorStop(0,c+'2a');g.addColorStop(1,c+'00');ctx.fillStyle=g;ctx.fillRect(x?W/2:0,0,W/2,H);};gl(0,'#3574F0');gl(W,'#FF318C');
+ if(fx.bug){ctx.fillStyle='#DB5C5C1c';ctx.fillRect(fx.bug.p?W/2:0,0,W/2,H);ctx.fillStyle='#DB5C5C';ctx.font='700 16px "JetBrains Mono",monospace';ctx.textAlign='center';ctx.fillText('// BUG: kontrole su obrnute',fx.bug.p?W*.75:W*.25,H-44);}
+ ctx.strokeStyle='#393B40';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(W/2,0);ctx.lineTo(W/2,H);ctx.stroke();ctx.beginPath();ctx.arc(W/2,H/2,64,0,7);ctx.stroke();
+ for(const [x,c] of [[0,'#3574F0'],[W,'#FF318C']]){ctx.strokeStyle=c+'77';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,H/2,M.goal/2+28,x?Math.PI/2:-Math.PI/2,x?Math.PI*1.5:Math.PI/2);ctx.stroke();ctx.fillStyle=c;ctx.shadowColor=c;ctx.shadowBlur=16;ctx.fillRect(x?W-6:0,H/2-M.goal/2,6,M.goal);ctx.shadowBlur=0;}
+ boards(now);
+ if(sym)icon(sym.x,sym.y,SR,sym.type,now,sym.born);
+ if(fx.idea){ctx.setLineDash([7,7]);ctx.strokeStyle='#FDB60Dcc';ctx.lineWidth=2;for(const k of pucks){let x=k.x,y=k.y,vx=k.vx,vy=k.vy;ctx.beginPath();ctx.moveTo(x,y);for(let i=0;i<90;i++){x+=vx/60;y+=vy/60;vx*=.997;vy*=.997;if(y<PR||y>H-PR)vy=-vy;if((x<PR||x>W-PR)&&Math.abs(y-H/2)>M.goal/2)vx=-vx;ctx.lineTo(x,y);}ctx.stroke();}ctx.setLineDash([]);}
+ if(fx.steer){const t=P[fx.steer.p];ctx.strokeStyle='#FC801D88';ctx.lineWidth=2;for(const k of pucks){ctx.beginPath();ctx.moveTo(k.x,k.y);ctx.lineTo(t.x,t.y);ctx.stroke();}}
+ if(phase==='play')for(const b of bots()){const c=b.i?'#FF318C':'#3574F0';ctx.fillStyle=c+'44';ctx.strokeStyle=b.j?'#FDB60D':c;ctx.lineWidth=3;ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,7);ctx.fill();ctx.stroke();ctx.fillStyle='#fff';ctx.font='700 11px "JetBrains Mono",monospace';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(b.j?'RD':'AI',b.x,b.y+1);ctx.textBaseline='alphabetic';}
+ if(P)for(const pl of P){const c=pl.i?'#FF318C':'#3574F0',R=mr(pl.i);if(R>MR){ctx.strokeStyle='#07C3F2';ctx.lineWidth=3;ctx.shadowColor='#07C3F2';ctx.shadowBlur=14;ctx.beginPath();ctx.arc(pl.x,pl.y,R+4,0,7);ctx.stroke();ctx.shadowBlur=0;}ctx.fillStyle='#0007';ctx.beginPath();ctx.arc(pl.x+3,pl.y+5,R,0,7);ctx.fill();ctx.fillStyle=c;ctx.beginPath();ctx.arc(pl.x,pl.y,R,0,7);ctx.fill();
+  ctx.fillStyle='#ffffff38';ctx.beginPath();ctx.arc(pl.x,pl.y,R*.6,0,7);ctx.fill();ctx.fillStyle=c;ctx.beginPath();ctx.arc(pl.x,pl.y,R*.4,0,7);ctx.fill();
+  if(M&&M.solo&&pl.i===1){ctx.fillStyle='#fff';ctx.font='800 11px "JetBrains Mono",monospace';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('Ju',pl.x,pl.y+1);ctx.textBaseline='alphabetic';}}
+ for(const k of pucks){const cc=fx.kotlin?['#7F52FF','#E54857']:['#7B61FF','#FF318C'];k.rot=(k.rot||0)+Math.hypot(k.vx,k.vy)/9000;const ang=now/600+k.rot;
+  ctx.fillStyle='#0009';ctx.beginPath();ctx.arc(k.x+2,k.y+4,PR,0,7);ctx.fill();
+  ctx.fillStyle='#111214';ctx.beginPath();ctx.arc(k.x,k.y,PR,0,7);ctx.fill();
+  let g;try{g=ctx.createConicGradient(ang,k.x,k.y);g.addColorStop(0,cc[0]);g.addColorStop(.5,cc[1]);g.addColorStop(1,cc[0]);}catch(e){g=cc[0];}
+  ctx.strokeStyle=g;ctx.lineWidth=4.5;ctx.shadowColor=cc[0];ctx.shadowBlur=14;ctx.beginPath();ctx.arc(k.x,k.y,PR-2.5,0,7);ctx.stroke();ctx.shadowBlur=0;
+  ctx.strokeStyle='#ffffff30';ctx.lineWidth=1.5;for(let w=0;w<2;w++){ctx.beginPath();ctx.arc(k.x,k.y,PR*.62,ang*1.4+w*Math.PI,ang*1.4+w*Math.PI+1.4);ctx.stroke();}
+  ctx.fillStyle='#fff';ctx.font='800 11px "JetBrains Mono",monospace';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('Air',k.x,k.y+.5);ctx.textBaseline='alphabetic';}
+ drawFx(now);drawBub(now);}
+function hud(){if(!P)return;$('s0').textContent=P[0].score;$('s1').textContent=P[1].score;const t=Math.max(0,Math.ceil(tLeft));$('clock').textContent=Math.floor(t/60)+':'+String(t%60).padStart(2,'0');$('clock').classList.toggle('gold',golden);
+ const L=[];for(const k in fx){const o=fx[k],s=k==='airmode'?{c:['#7B61FF','#3574F0'],l:'Air mod',d:'AI palice oba igrača'}:SYM[k];L.push('<div class="ses"><i style="background:linear-gradient(135deg,'+s.c[0]+','+s.c[1]+')"></i><div><b>'+(k==='airmode'?'Air mod':s.t.split(':')[0])+'</b><em>'+(o.p!==undefined?pname(k==='bug'?o.p:o.p)+(k==='bug'?' (meta)':''):'oba igrača')+'</em></div><span class="t">'+Math.ceil(o.t)+'s</span></div>');}
+ $('sess').innerHTML=L.length?L.join(''):EMPTY;$('chips').innerHTML=Object.keys(fx).map(k=>{const o=fx[k],sy=k==='airmode'?{c:['#7B61FF','#3574F0'],l:'Air mod'}:SYM[k];const who=o.p!==undefined?(o.p?' → '+pname(1):' → '+pname(0)):'';return '<span class="chip"><i style="background:linear-gradient(135deg,'+sy.c[0]+','+sy.c[1]+')"></i>'+esc((k==='airmode'?'Air mod':SYM[k].t.split(':')[0])+who)+' <b>'+Math.ceil(o.t)+'s</b></span>';}).join('');$('sesCount').textContent=L.length+' aktivnih';}
+
+let last=performance.now(),hudT=0,tipT=12;
+function loop(now){const dt=Math.min(.033,(now-last)/1000);last=now;
+ if(phase==='q'&&!qDone){qT-=dt;$('qBar').style.width=Math.max(0,qT/M.qTime*100)+'%';if(qT<=0)qTimeout();}
+ for(let i=0;i<4;i++)step(dt/4);if(!P)reset();draw(now);hudT-=dt;if(hudT<=0){hud();hudT=.1;}tipT-=dt;if(tipT<=0){tipOfDay();tipT=12;}requestAnimationFrame(loop);}
+reset();requestAnimationFrame(loop);
+
+/* podešavanja */
+const F=[['dur','Trajanje meča (s)',30,300,10],['golden','Zlatni gol posle nerešenog (s, 0 = bez)',0,120,10],['every','Simbol na svakih (s)',4,30,1],['speed','Brzina paka',.6,1.6,.1],['qTime','Vreme za pitanje (s)',3,10,1],['aiLevel','Težina agenta (1–3)',1,3,1],['goal','Širina gola',120,260,10]];
+function openSet(){$('setForm').innerHTML=statHtml()+'<label for="f_mix">Vrsta pitanja</label><select id="f_mix"><option value="mix">mešano (više tehničkih)</option><option value="tech">samo tehnička</option><option value="sc">samo prečice</option></select>'+F.map(f=>'<label for="f_'+f[0]+'">'+f[1]+'</label><input type="number" id="f_'+f[0]+'" min="'+f[2]+'" max="'+f[3]+'" step="'+f[4]+'" value="'+cfg[f[0]]+'">').join('')+
+ '<label for="f_q">Pitanja o prečicama</label><input type="checkbox" id="f_q"'+(cfg.questions?' checked':'')+'>'+'<label for="f_tz">Junie provocira (ragebait)</label><input type="checkbox" id="f_tz"'+(cfg.taunt?' checked':'')+'>'+'<label for="f_rot">Pitanja okrenuta ka igraču (tablet na stolu)</label><input type="checkbox" id="f_rot"'+(cfg.rotate?' checked':'')+'>'+
+ '<div class="full">'+Object.keys(SYM).map(s=>'<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-s="'+s+'"'+(cfg.syms[s]?' checked':'')+'> '+SYM[s].t.split(':')[0]+'</label>').join('')+'</div>';
+ $('f_mix').value=cfg.qMix||'mix';$('ovSet').classList.add('on');if(phase==='play')phase='paused';}
+const closeSet=()=>{$('ovSet').classList.remove('on');if(phase==='paused')phase='play';};
+$('setBtn').onclick=openSet;$('closeSet').onclick=closeSet;
+$('saveSet').onclick=()=>{for(const f of F){let v=parseFloat($('f_'+f[0]).value);if(isNaN(v))v=DEF[f[0]];cfg[f[0]]=Math.max(f[2],Math.min(f[3],v));}cfg.questions=$('f_q').checked;cfg.rotate=$('f_rot').checked;cfg.taunt=$('f_tz').checked;cfg.qMix=$('f_mix').value;
+ document.querySelectorAll('[data-s]').forEach(c=>cfg.syms[c.dataset.s]=c.checked?1:0);saveCfg();if(phase==='menu')menu();closeSet();note(['#3574F0','#21D789'],'Podešavanja sačuvana','Važe od sledećeg meča');};
+$('resetSet').onclick=()=>{cfg=structuredClone(DEF);saveCfg();openSet();};
+$('fsBtn').onclick=()=>{const bad=()=>note(['#868A91','#393B40'],'Ceo ekran nije dozvoljen ovde','Pritisni F11 u browseru');try{const d=document;if(d.fullscreenElement)d.exitFullscreen();else{const r=d.documentElement.requestFullscreen();if(r&&r.catch)r.catch(bad);}}catch(e){bad();}};
+
+/* rang lista dana */
+function stKey(){return dayKey().replace('ah2-lb-','ah2-st-');}
+function stLoad(){try{const v=JSON.parse(localStorage.getItem(stKey())||'null');if(v&&typeof v==='object')return v;}catch(e){}return stMem||{n:0,win:0,gp:0,gj:0,ok:0,bad:0,tech:0,pts:0,best:0};}
+let stMem=null;function statAdd(a,b,sc){const s=stLoad();s.n++;if(a.win)s.win++;s.gp+=a.score;s.gj+=b.score;s.ok+=a.correct;s.bad+=a.wrong;s.tech+=(a.tech||0);s.pts+=sc;s.best=Math.max(s.best,sc);stMem=s;try{localStorage.setItem(stKey(),JSON.stringify(s));}catch(e){}}
+function statHtml(){const s=stLoad(),q=s.ok+s.bad;return '<div class="sth">Statistika danas</div><div class="dst">'+[['Mečeva danas',s.n],['Pobeda nad Junie',s.n?Math.round(100*s.win/s.n)+'%':'–'],['Golovi igrač : Junie',s.gp+' : '+s.gj],['Tačnih odgovora',q?Math.round(100*s.ok/q)+'%':'–'],['Tehničkih tačno',s.tech],['Prosek poena',s.n?Math.round(s.pts/s.n):'–'],['Rekord dana',s.best]].map(r=>'<div><b>'+r[1]+'</b><span>'+r[0]+'</span></div>').join('')+'</div>';}
+const dayKey=()=>{const d=new Date();return 'ah2-lb-'+d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
+let lbMem=[];function lbLoad(){try{const v=JSON.parse(localStorage.getItem(dayKey())||'null');if(Array.isArray(v))return v;}catch(e){}return lbMem;}
+function lbSave(a){lbMem=a;try{localStorage.setItem(dayKey(),JSON.stringify(a));}catch(e){}}
+function lbSorted(){return lbLoad().slice().sort((a,b)=>b.s-a.s||a.t-b.t);}
+function lbRank(score){return lbSorted().filter(e=>e.s>score).length+1;}
+function lbBlock(i){if(i===1)return '<div class="prize">Junie je JetBrains AI agent. U Air-u ga pokrećeš direktno iz IDE-a, zajedno sa drugim agentima.</div>';const sc=jbScore(P[i]),correct=P[i].correct,reward=prizeForCorrectAnswers(correct);let h='<div class="prize">Tačni odgovori u meču: <b>'+correct+' · '+reward+'</b></div>';
+ return h+'<div class="nickf"><input id="nk'+i+'" maxlength="3" placeholder="ABC" aria-label="Nadimak '+pname(i)+'" autocomplete="off"><button data-i="'+i+'" class="nkb">Upiši ('+sc+')</button></div><div id="nkr'+i+'" class="tl" style="margin-top:6px">Mesto na listi danas: '+lbRank(sc)+'.</div>';}
+function bindLb(){document.querySelectorAll('.nkb').forEach(b=>b.onclick=()=>submitNick(+b.dataset.i));[0,1].forEach(i=>{const el=$('nk'+i);if(el)el.onkeydown=e=>{if(e.key==='Enter')submitNick(i);};});}
+function submitNick(i){const el=$('nk'+i);if(!el)return;const n=el.value.toUpperCase().replace(/[^A-Z0-9ČĆŽŠĐ]/g,'').slice(0,3);
+ if(n.length<2){$('nkr'+i).textContent='Unesi 2 ili 3 slova.';$('nkr'+i).style.color='var(--bad)';return;}
+ const sc=jbScore(P[i]),a=lbLoad(),ex=a.find(e=>e.n===n);let msg;
+ if(ex){if(sc>ex.s){ex.s=sc;ex.t=Date.now();ex.m=MODES[modeK].n;ex.correct=P[i].correct;msg='Novi lični rekord za '+n+'!';}else msg=n+' već ima bolji rezultat danas ('+ex.s+').';}
+ else{a.push({n,s:sc,t:Date.now(),m:MODES[modeK].n,correct:P[i].correct});msg='Upisano: '+n+'.';}
+ lbSave(a);spLb();const r=lbSorted().findIndex(e=>e.n===n)+1;const f=el.parentElement;f.outerHTML='<div class="nickok">'+esc(msg)+' Mesto: '+r+'. Nagrada za '+P[i].correct+' tačnih odgovora: '+esc(prizeForCorrectAnswers(P[i].correct))+'.</div>';$('nkr'+i).remove();lastNick=n;log('Rang lista: '+n+' '+sc,1);}
+let lastNick=null;
+function openLb(){const a=lbSorted();$('lbDate').textContent=dayKey().slice(7);
+ $('lbTable').innerHTML=a.length?'<table><thead><tr><th>#</th><th>Nadimak</th><th>Mod</th><th style="text-align:right">Poeni</th><th>Tačno / nagrada</th></tr></thead><tbody>'+a.slice(0,15).map((e,i)=>'<tr class="'+(i<3?'top':'')+(e.n===lastNick?' me':'')+'"><td class="n" style="text-align:left">'+(i+1)+'</td><td><span class="nick">'+esc(e.n)+'</span></td><td style="color:var(--mute)">'+esc(e.m||'')+'</td><td class="n">'+esc(e.s)+'</td><td>'+esc(e.correct||0)+' · '+esc(prizeForCorrectAnswers(e.correct||0))+'</td></tr>').join('')+'</tbody></table>':'<div class="lbe">Još niko nije upisan danas. Odigraj 1 na 1 i upiši nadimak.</div>';
+ $('ovLb').classList.add('on');if(phase==='play')phase='paused';}
+function closeLb(){$('ovLb').classList.remove('on');if(phase==='paused'&&!$('ovSet').classList.contains('on'))phase='play';}
+$('lbBtn').onclick=openLb;$('lbBtn2').onclick=openLb;$('lbBtn3').onclick=openLb;$('lbClose').onclick=closeLb;
+let lbArm=0;$('lbReset').onclick=()=>{if(Date.now()-lbArm>3000){lbArm=Date.now();$('lbReset').textContent='Klikni opet za brisanje';return;}lbSave([]);$('lbReset').textContent='Rang lista obrisana';};
+
+function spLb(){const a=lbSorted().slice(0,5);$('spLb').innerHTML=a.length?'<h4>Rang lista dana · hokej-poeni</h4>'+a.map((e,i)=>'<div class="r"><i>'+(i+1)+'.</i><b>'+esc(e.n)+'</b><span>'+esc(e.s)+'</span></div>').join(''):'<h4>Rang lista danas je prazna. Budi prvi!</h4>';}
+document.addEventListener('contextmenu',e=>e.preventDefault());
+document.addEventListener('touchmove',e=>{if(!e.target.closest('.lbt,.ov .pop'))e.preventDefault();},{passive:false});
+log('Air Hockey spreman. Izaberi mod i pokreni.');spLb();
+$('symL').innerHTML=Object.entries(SYM).map(([k,v])=>'<span title="'+esc(v.d)+'"><i style="background:linear-gradient(135deg,'+v.c[0]+','+v.c[1]+')"></i><b>'+esc(v.t.split(':')[0])+'</b></span>').join('');
+window.__ah={pickQ:()=>pickQ(),get nT(){return TECH.length},start:()=>start(),statHtml:()=>statHtml(),get q(){return q},get perm(){return qPerm},get pucks(){return pucks},get P(){return P},get phase(){return phase}};
+}
+</script>
+</body>
+</html>

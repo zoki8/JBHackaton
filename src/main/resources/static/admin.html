@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="sr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1e1f22">
+  <title>BoothBait · Admin</title>
+  <style>
+    :root{color-scheme:dark;--bg:#1e1f22;--panel:#2b2d30;--line:#393b40;--text:#dfe1e5;--muted:#9da0a8;--blue:#3574f0;--green:#5fb865;--yellow:#f2c55c;--red:#db5c5c}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 Inter,system-ui,sans-serif}button,input,select{font:inherit;color:inherit}button{padding:9px 14px;border:1px solid var(--line);border-radius:7px;background:transparent;cursor:pointer}button:hover{background:#ffffff12}button.primary{background:var(--blue);border-color:var(--blue);font-weight:700}input,select{padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:#1e1f22}header{display:flex;align-items:center;gap:12px;padding:14px 20px;background:var(--panel);border-bottom:1px solid #141517}header a{color:var(--text);text-decoration:none}.logo{width:30px;height:30px;display:grid;place-items:center;border-radius:8px;background:linear-gradient(135deg,#3574f0,#ff318c);font:800 12px ui-monospace,monospace}main{max-width:1200px;margin:0 auto;padding:20px}.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.top h1{margin:0 auto 0 0}.status{color:var(--muted)}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin:18px 0}.card,section{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}.card strong{display:block;font:700 24px ui-monospace,monospace}.card span,.muted{color:var(--muted)}.columns{display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,1fr);gap:14px}section h2{margin:0 0 12px;font-size:17px}.form{display:grid;grid-template-columns:1fr minmax(100px,160px);gap:9px 12px;align-items:center}.form label{color:var(--muted)}.form input[type=checkbox]{justify-self:start;width:20px;height:20px;accent-color:var(--blue)}.symbols{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.table-wrap{overflow:auto}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line)}th:last-child,td:last-child{text-align:right;font-family:ui-monospace,monospace}.warning{color:var(--yellow);min-height:22px}.login{max-width:400px;margin:12vh auto}.login form{display:flex;gap:8px}.login input{flex:1;min-width:0}@media(max-width:760px){.columns{grid-template-columns:1fr}main{padding:12px}}
+  </style>
+  <style>
+    .game-access{margin-top:24px;padding-top:16px;border-top:1px solid #444}
+    .game-access label{display:grid;gap:8px;margin:12px 0}
+    .game-access select{max-width:100%;padding:8px}
+    .game-qr{display:block;width:min(100%,280px);height:auto;margin:12px 0;padding:10px;background:#fff;border-radius:8px}
+  </style>
+</head>
+<body>
+  <header><span class="logo">JB</span><strong>BoothBait · Kontrolna tabla</strong><a href="/">← Igra</a><span id="admin-connection" class="status">Povezivanje…</span></header>
+  <main>
+    <div class="login" id="login"><section><h2>PIN promotera</h2><p class="muted">Podrazumevani PIN je 1234. Promenite ga u data/config.json pre javnog događaja.</p><form id="pin-form"><input id="pin" type="password" inputmode="numeric" autocomplete="current-password" placeholder="Admin PIN" required><button class="primary">Otvori</button></form><p id="login-error" class="warning"></p></section></div>
+    <div id="dashboard" hidden>
+      <div class="top"><h1>Pregled događaja</h1><button id="new-round" class="primary">Nova runda / Reset</button><button id="logout">Odjavi PIN</button></div>
+      <div class="grid" id="stats"></div>
+      <div class="columns">
+        <section><h2>Podešavanja sledeće runde</h2><form id="config-form" class="form"></form><div class="actions"><button id="reset-config">Vrati podrazumevano</button><button id="save-config" class="primary">Sačuvaj podešavanja</button></div><p id="config-message" class="warning"></p></section>
+        <section><div class="top"><h2>Rang lista dana</h2><button id="clear-board">Obriši listu</button></div><div id="leaderboard" class="table-wrap"></div><p id="prize-info" class="muted"></p><div id="server-info" class="muted"></div><div class="game-access"><h2>Igraj telefonom</h2><p class="muted">Skeniraj QR kod kamerom. Telefon mora biti na istoj Wi‑Fi mreži ili hotspotu kao laptop.</p><label for="game-url">Mrežna adresa<select id="game-url"></select></label><img id="game-qr" class="game-qr" alt="QR kod za otvaranje igre" hidden><a id="game-link" href="/" target="_blank" rel="noopener" hidden>Otvori igru</a><p id="game-qr-message" class="muted" role="status"></p></div></section>
+      </div>
+    </div>
+  </main>
+  <script src="/rewards.js" defer></script>
+  <script src="/admin.js" defer></script>
+</body>
+</html>
