@@ -307,11 +307,21 @@
     $('save-result').textContent = 'Čuvam rezultat…'; await flushPending();
     if (pending().some(row => row.id === submitted.id)) $('save-result').textContent = 'Sačuvano na ovom uređaju; sinhronizovaće se kada se veza vrati.';
   }
+  function renderTop2(rows) {
+    const box = $('top2'), top = (rows || []).slice(0, 2);
+    box.hidden = !top.length;
+    box.replaceChildren(...top.map((row, i) => {
+      const line = document.createElement('div');
+      const rank = document.createElement('span'), nick = document.createElement('span'), pts = document.createElement('span');
+      rank.className = 'r'; rank.textContent = `#${i + 1}`; nick.textContent = row.nick; pts.className = 'pts'; pts.textContent = row.points ?? 0;
+      line.append(rank, nick, pts); return line;
+    }));
+  }
   async function refreshLeaderboard() {
     try {
       const data = await fetchWithTimeout('/api/leaderboard');
-      saveLocalBoard(data.entries || []); renderLeaderboard(data.entries || []); setOnline(true);
-    } catch (_) { renderLeaderboard(localBoard()); }
+      saveLocalBoard(data.entries || []); renderLeaderboard(data.entries || []); renderTop2(data.entries); setOnline(true);
+    } catch (_) { renderLeaderboard(localBoard()); renderTop2(localBoard()); }
   }
   function renderLeaderboard(rows) {
     $('leaderboard-content').innerHTML = rows.length
@@ -623,7 +633,7 @@
       if (round !== null && health.round !== round && phase !== 'menu' && phase !== 'end') stopMatch();
       if (cfgVer !== null && health.cfgVer !== cfgVer && phase === 'menu') void refreshConfig();
       round = health.round; cfgVer = health.cfgVer;
-      void flushPending();
+      void flushPending(); if (phase !== 'play') void refreshLeaderboard();
     } catch (_) { setOnline(false); void flushPending(); }
   }
   $('start-button').addEventListener('click', () => void startMatch());
@@ -646,7 +656,7 @@
   window.addEventListener('offline', () => setOnline(false));
   document.addEventListener('contextmenu', event => event.preventDefault());
   if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
-  resize(); reset(); renderLeaderboard(localBoard());
+  resize(); reset(); renderLeaderboard(localBoard()); renderTop2(localBoard());
   void refreshConfig().then(heartbeat); void loadBank();
   window.setInterval(() => { void flushPending(); }, 5000);
   requestAnimationFrame(loop);

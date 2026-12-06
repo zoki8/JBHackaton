@@ -31,6 +31,11 @@
     }
   </style>
   <style>
+    .top2{position:absolute;z-index:1;left:10px;bottom:10px;display:grid;gap:3px;padding:6px 10px;border:1px solid #43454a;border-radius:10px;background:#2b2d30d9;font:700 12px ui-monospace,monospace;pointer-events:none;max-width:45%}
+    .top2[hidden]{display:none}.top2 div{display:flex;gap:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.top2 .r{color:var(--yellow)}.top2 .pts{margin-left:auto;color:var(--muted)}
+    @media (orientation:portrait){.top2{left:auto;right:8px;bottom:8px;font-size:10px;padding:4px 6px}}
+  </style>
+  <style>
     .desktop-notice{display:none;min-height:100dvh;padding:24px;place-items:center;background:var(--bg);text-align:center}
     .desktop-notice-card{width:min(100%,520px);padding:32px;border:1px solid var(--line);border-radius:16px;background:var(--panel)}
     .desktop-notice h1{margin-top:0}
@@ -46,6 +51,7 @@
       <canvas id="game" aria-label="Teren za air hokej"></canvas>
       <div class="hud"><span>TI</span><b class="p" id="player-score">0</b><time id="clock">1:30</time><b class="j" id="junie-score">0</b><span>JUNIE</span></div>
       <div class="chips" id="chips"></div>
+      <div class="top2" id="top2" hidden aria-label="Top 2 danas"></div>
       <nav class="actions" aria-label="Kontrole"><button id="stop-button" title="Prekini meč">■</button><button id="fullscreen-button" title="Ceo ekran">⛶</button><button id="sound-button" title="Zvuk">🔊</button><button id="admin-button" title="Admin podešavanja" aria-label="Admin podešavanja">⚙</button></nav>
       <div class="overlay" id="start-screen"><div class="dialog center"><h1>Možeš li da pobediš Junie?</h1><p id="intro">Ti si plavi igrač. Vodi palicu prstom po levoj polovini terena.</p><label class="topic-choice" for="question-topic">Koju temu pitanja želiš?<select id="question-topic" aria-label="Izaberi temu pitanja"><option value="all">Sve teme</option></select></label><p>Kada se pojavi pitanje za servis ili tvoj pak pokupi ikonicu, tačan odgovor ti otključava servis ili moć.</p><p><b>Igraj za rang-listu i nagrade.</b><br><span class="muted">Nagrada zavisi od ukupnih poena: od 100 — pin; 300 — nalepnice; 400 — hemijska; 500 — šolja. Tačni odgovori se broje posebno.</span></p><p class="muted" id="local-hint">Povezivanje sa serverom…</p><button class="primary big" id="start-button">Play against Junie</button></div></div>
       <div class="overlay" id="question-screen" hidden><div class="dialog"><div class="muted" id="question-tag">Pitanje pre servisa</div><h2 id="question-text"></h2><div class="question-options" id="question-options"></div><div class="notice" id="question-result"></div><div class="muted" id="question-explanation"></div><progress id="question-time" max="5" value="5" style="width:100%"></progress></div></div>
