@@ -298,4 +298,18 @@ class ApiTest {
         assertTrue(response.bodyAsBytes().take(8) == pngSignature)
         assertEquals(HttpStatusCode.BadRequest, client.get("/api/qr?url=http://example.com").status)
     }
+
+    @Test
+    fun `live match is exposed to the big screen and removed when finished`() = testApplication {
+        application { module(Files.createTempDirectory("boothbait-live")) }
+        val state = """{"dev":"tablet-1","active":true,"nick":"Ana","phase":"play","t":42,"s":[1,0],"p":[[120,280],[880,280]],"k":[[500,280]],"i":null,"q":""}"""
+
+        assertEquals(HttpStatusCode.OK, client.post("/api/live") { contentType(ContentType.Application.Json); setBody(state) }.status)
+        val live = client.get("/api/live").bodyAsText()
+        assertTrue(live.contains("\"nick\":\"Ana\""), live)
+
+        client.post("/api/live") { contentType(ContentType.Application.Json); setBody("""{"dev":"tablet-1","active":false}""") }
+        assertEquals("[]", client.get("/api/live").bodyAsText())
+        assertEquals(HttpStatusCode.BadRequest, client.post("/api/live") { contentType(ContentType.Application.Json); setBody("{}") }.status)
+    }
 }

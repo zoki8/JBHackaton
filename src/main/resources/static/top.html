@@ -19,6 +19,12 @@
     .pts{font:800 clamp(32px,7vw,100px)/1 ui-monospace,monospace;color:var(--pink)}
     .pts small{display:block;font:600 clamp(11px,1.4vw,20px) system-ui;color:var(--muted);text-align:right}
     .empty{color:var(--muted);font-size:clamp(20px,3vw,40px);text-align:center}
+    #live{display:none;width:min(1800px,100%);gap:2vw;grid-template-columns:repeat(auto-fit,minmax(380px,1fr))}
+    .match{display:grid;gap:1vh}.match .head{display:flex;justify-content:space-between;align-items:baseline;font:800 clamp(18px,2.6vw,40px) ui-monospace,monospace}
+    .match .head .n{color:var(--text)}.match .head .sc{color:var(--pink)}.match .head .t{color:var(--muted);font-size:.7em}
+    .match canvas{width:100%;aspect-ratio:1000/560;border:2px solid var(--line);border-radius:16px;background:var(--bg)}
+    .match .q{min-height:1.6em;color:var(--gold);font-size:clamp(14px,1.6vw,24px);text-align:center}
+    body.live #list,body.live .sub,body.live h1{display:none}body.live #live{display:grid}
     .status{position:fixed;right:14px;bottom:10px;color:var(--muted);font:12px ui-monospace,monospace}
   </style>
 </head>
@@ -26,6 +32,7 @@
   <main>
     <h1>AIR HOCKEY · TOP 2 DANAS</h1>
     <div class="sub">Pobedi Junie i uđi na listu!</div>
+    <div id="live"></div>
     <div class="list" id="list"><p class="empty">Još nema rezultata. Budi prvi!</p></div>
   </main>
   <div class="status" id="status"></div>
@@ -52,6 +59,56 @@
         } catch (error) { status.textContent = `Server nedostupan · ${error.message}`; }
       }
       void tick(); window.setInterval(tick, 3000);
+
+      // ---- uživo: do dva meča, glavni ekran crta stanje sa tableta ----
+      const W = 1000, H = 560, live = document.getElementById('live'), cards = new Map();
+      const color = ['#3574f0', '#ff318c'];
+      function card(dev) {
+        if (cards.has(dev)) return cards.get(dev);
+        const el = document.createElement('div'); el.className = 'match';
+        const head = document.createElement('div'); head.className = 'head';
+        const n = document.createElement('span'), sc = document.createElement('span'), t = document.createElement('span');
+        n.className = 'n'; sc.className = 'sc'; t.className = 't'; head.append(n, sc, t);
+        const canvas = document.createElement('canvas'); canvas.width = W; canvas.height = H;
+        const q = document.createElement('div'); q.className = 'q';
+        el.append(head, canvas, q); live.append(el);
+        const c = {el, n, sc, t, q, ctx: canvas.getContext('2d'), cur: null, target: null};
+        cards.set(dev, c); return c;
+      }
+      const lerp = (a, b) => a + (b - a) * .35;
+      function ease(c) {
+        const t = c.target; if (!t) return;
+        const cur = c.cur || (c.cur = {p: t.p.map(v => [...v]), k: t.k.map(v => [...v])});
+        t.p.forEach((v, i) => { cur.p[i] = cur.p[i] ? [lerp(cur.p[i][0], v[0]), lerp(cur.p[i][1], v[1])] : [...v]; });
+        cur.k = t.k.map((v, i) => cur.k[i] ? [lerp(cur.k[i][0], v[0]), lerp(cur.k[i][1], v[1])] : [...v]);
+      }
+      function draw(c) {
+        const x = c.ctx, t = c.target; if (!t) return; ease(c);
+        x.fillStyle = '#1e1f22'; x.fillRect(0, 0, W, H);
+        x.strokeStyle = '#dfe1e52b'; x.lineWidth = 2; x.beginPath(); x.moveTo(W / 2, 0); x.lineTo(W / 2, H); x.stroke();
+        x.beginPath(); x.arc(W / 2, H / 2, 82, 0, 7); x.stroke(); x.strokeRect(5, 5, W - 10, H - 10);
+        if (t.i) { x.fillStyle = '#f2c55c'; x.beginPath(); x.arc(t.i[0], t.i[1], 22, 0, 7); x.fill(); }
+        c.cur.p.forEach((v, i) => { x.fillStyle = color[i] + '66'; x.strokeStyle = color[i]; x.lineWidth = 4; x.beginPath(); x.arc(v[0], v[1], 34, 0, 7); x.fill(); x.stroke(); });
+        c.cur.k.forEach(v => { x.fillStyle = '#111214'; x.strokeStyle = '#ff318c'; x.lineWidth = 4; x.beginPath(); x.arc(v[0], v[1], 17, 0, 7); x.fill(); x.stroke(); });
+      }
+      function applyLive(matches) {
+        const seen = new Set();
+        matches.forEach(m => {
+          if (!Array.isArray(m.p) || m.p.length < 2) return;
+          const dev = String(m.dev); seen.add(dev); const c = card(dev);
+          c.target = {p: m.p, k: m.k || [], i: m.i};
+          c.n.textContent = m.nick || 'Igrač'; c.sc.textContent = `${m.s?.[0] ?? 0} : ${m.s?.[1] ?? 0}`;
+          const sec = Math.max(0, Number(m.t) || 0); c.t.textContent = `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+          c.q.textContent = m.q || '';
+        });
+        for (const [dev, c] of cards) if (!seen.has(dev)) { c.el.remove(); cards.delete(dev); }
+        document.body.classList.toggle('live', cards.size > 0);
+      }
+      async function pollLive() {
+        try { const r = await fetch('/api/live', {cache: 'no-store'}); if (r.ok) applyLive(await r.json()); } catch (_) {}
+      }
+      window.setInterval(pollLive, 120);
+      (function frame() { cards.forEach(draw); requestAnimationFrame(frame); })();
     })();
   </script>
 </body>

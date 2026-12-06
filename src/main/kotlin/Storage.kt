@@ -227,6 +227,22 @@ class Storage(
         heartbeats.filterValues { now() - it <= windowMs }.keys.sorted()
     }
 
+    // ---------- uživo (glavni ekran) ----------
+
+    private val live = HashMap<String, Pair<Long, JsonObject>>()
+
+    /** Poslednje stanje meča sa tableta; samo u memoriji, za prikaz na glavnom ekranu. */
+    fun setLive(device: String, state: JsonObject) = synchronized(lock) {
+        val key = device.take(64)
+        if (state["active"]?.toString() == "false") live.remove(key) else live[key] = now() to state
+        live.entries.removeIf { now() - it.value.first > 30_000 }
+    }
+
+    /** Do [limit] najsvežijih aktivnih mečeva (starijih od [maxAgeMs] nema). */
+    fun liveMatches(limit: Int = 2, maxAgeMs: Long = 3_000): List<JsonObject> = synchronized(lock) {
+        live.values.filter { now() - it.first <= maxAgeMs }.sortedBy { -it.first }.take(limit).map { it.second }
+    }
+
     // ---------- pitanja ----------
 
     /** `data/questions.json` ako postoji i ispravan je, inače ugrađeni `static/questions.json`. */

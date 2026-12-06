@@ -98,6 +98,16 @@ fun Route.apiRoutes(storage: Storage, urls: () -> List<String>) = route("/api") 
         call.respond(mapOf("removed" to storage.clearLeaderboard()))
     }
 
+    post("/live") {
+        val state = call.receive<JsonObject>()
+        val device = state["dev"]?.toString()?.trim('"')?.takeIf { it.isNotBlank() }
+        require(device != null && state.toString().length <= 4096) { "Neispravno stanje meča" }
+        storage.setLive(device, state)
+        call.respond(mapOf("ok" to true))
+    }
+
+    get("/live") { call.respond(storage.liveMatches()) }
+
     get("/stats") { call.respond(storage.stats()) }
 
     get("/status") {

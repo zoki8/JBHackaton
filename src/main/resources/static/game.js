@@ -622,9 +622,24 @@
     draw(now);
     hudClock += dt;
     if (hudClock >= .1) { hudClock %= .1; updateHud(); }
+    sendLive(dt);
     healthClock += dt;
     if (healthClock > 5) { healthClock = 0; void heartbeat(); }
     requestAnimationFrame(loop);
+  }
+  let liveClock = 0, liveBusy = false, liveSent = false;
+  function sendLive(dt) {
+    liveClock += dt;
+    if (liveClock < .12 || liveBusy) return;
+    liveClock = 0;
+    const active = phase !== 'menu' && phase !== 'end' && phase !== 'loading' && paddles.length === 2;
+    if (!active && !liveSent) return;
+    const r = v => Math.round(v);
+    const state = active
+      ? {dev: deviceId, active: true, nick: safe.get('boothbait-nick', ''), phase, t: r(remaining), s: [paddles[0].score, paddles[1].score], p: paddles.map(p => [r(p.x), r(p.y)]), k: pucks.slice(0, 3).map(p => [r(p.x), r(p.y)]), i: item ? [r(item.x), r(item.y), item.type] : null, q: phase === 'question' && question ? question.text.slice(0, 160) : ''}
+      : {dev: deviceId, active: false};
+    liveSent = active; liveBusy = true;
+    fetch('/api/live', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(state), cache: 'no-store'}).catch(() => {}).finally(() => { liveBusy = false; });
   }
   async function heartbeat() {
     try {
