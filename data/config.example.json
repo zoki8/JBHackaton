@@ -9,6 +9,10 @@
     "speed": 1.0,
     "goal": 180,
     "taunt": true,
+    "rewardPin": 100,
+    "rewardStickers": 300,
+    "rewardPen": 400,
+    "rewardMug": 500,
     "symbols": {
       "air": true,
       "steer": true,

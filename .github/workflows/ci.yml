@@ -30,5 +30,6 @@ jobs:
           node --check src/main/resources/static/game.js
           node --check src/main/resources/static/admin.js
           node --check src/main/resources/static/rewards.js
+          node --check src/main/resources/static/answer-scoring.js
           node --check src/main/resources/static/sw.js
           node --check src/main/resources/static/question-selection.js

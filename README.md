@@ -44,9 +44,11 @@ Rezultati, konfiguracija i opcioni `data/questions.json` čuvaju se lokalno u `d
 ./gradlew test
 node --test src/test/js/question-selection.test.js
 node --test src/test/js/rewards.test.js
+node --test src/test/js/answer-scoring.test.js
 node --check src/main/resources/static/game.js
 node --check src/main/resources/static/admin.js
 node --check src/main/resources/static/rewards.js
+node --check src/main/resources/static/answer-scoring.js
 node --check src/main/resources/static/sw.js
 ```
 
@@ -54,7 +56,7 @@ GitHub Actions automatski pokreće JVM testove, JavaScript testove i provere sin
 
 ## Napomene
 
-- Nagrade se određuju prema tačnim odgovorima u postojećim pitanjima tokom meča: 1–2 daju pin, 3 multitool ili oznaku za prtljag, 4 Kodee, a 5 ili više šolju. Rang-lista se sortira po poenima iz hokeja.
-- Admin omogućava podešavanje igre, novu rundu, dnevnu rang-listu i QR kod. Brisanje dnevne liste ne briše istorijsku statistiku.
+- Tačan odgovor daje 100 poena; samo odgovor brži od 2 s dobija dodatnih 25 poena, bez obzira na temu. Tehnička pitanja se i dalje evidentiraju, ali ne daju poseban bonus. Netačan odgovor oduzima 20. Nagrada se određuje prema ukupnim poenima: podrazumevano 100 za pin, 300 za nalepnice, 400 za hemijsku i 500 za šolju. Admin može promeniti pragove, a nova vrednost važi od sledećeg meča; svaki rezultat pamti pragove koje je koristio.
+- Admin omogućava podešavanje igre, novu rundu, dnevnu rang-listu i QR kod. Svaki sačuvani meč zauzima poseban red, uključujući više rezultata istog nadimka; brisanje dnevne liste ne briše istorijsku statistiku.
 - Podrazumevani port je `8080`; `PORT` može promeniti port.
 - Pre javne objave izaberi i dodaj odgovarajuću `LICENSE` datoteku ako želiš da drugi imaju jasnu dozvolu za korišćenje i menjanje koda.

@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
-"""Generate the editable BoothBait PowerPoint deck using only Python's stdlib."""
+"""Generate the BoothBait PowerPoint presentation with the demo media."""
+
+if __name__ == "__main__":
+    from generate_presentation_demo import main
+
+    raise SystemExit(main())
 
 from html import escape
 from pathlib import Path
@@ -42,10 +47,11 @@ def shape(name, x, y, w, h, fill=None, line=None, geom="rect", text=None,
     )
     if text is not None:
         text_color = color or COLORS["text"]
+        paragraph_align = "ctr" if align == "c" else align
         paragraphs = []
         for line_text in str(text).split("\n"):
             paragraphs.append(
-                f'<a:p><a:pPr algn="{align}"/><a:r><a:rPr lang="sr-Latn-RS" sz="{size * 100}" '
+                f'<a:p><a:pPr algn="{paragraph_align}"/><a:r><a:rPr lang="sr-Latn-RS" sz="{size * 100}" '
                 f'b="{1 if bold else 0}" dirty="0">{color_fill(text_color)}'
                 '<a:latin typeface="Aptos"/><a:ea typeface="Aptos"/><a:cs typeface="Aptos"/></a:rPr>'
                 f'<a:t xml:space="preserve">{escape(line_text)}</a:t></a:r>'
@@ -99,7 +105,7 @@ def card(x, y, w, h, title, body, marker=None, accent=None):
 
 # 1 — Cover
 new_slide("Air hockey × JetBrains", "Uhvati pak.\nPobedi Junie.", number=1)
-current[3] = text(0.68, 0.78, 6.0, 1.55, "Uhvati pak.\nPobedi Junie.", 38, COLORS["text"], True, name="Cover title")
+current[4] = text(0.68, 0.78, 6.0, 1.55, "Uhvati pak.\nPobedi Junie.", 38, COLORS["text"], True, name="Cover title")
 current.append(text(0.74, 2.55, 5.7, 0.86, "BoothBait pretvara tehnička pitanja u deo brze, takmičarske igre za štand.", 17, "52627A", name="Cover description", valign="t"))
 current.append(rect(0.73, 3.62, 5.45, 0.52, COLORS["panel2"], COLORS["line"], True, "Device hint"))
 current.append(text(0.88, 3.68, 5.12, 0.36, "TELEFON ILI TABLET ZA IGRU  ·  LAPTOP ZA ORGANIZATORA", 9, COLORS["text"], True, name="Device hint text"))
@@ -145,8 +151,8 @@ for i, (label, body) in enumerate(rule_rows):
     current.append(text(2.35, y + 0.11, 4.16, 0.54, body, 12, COLORS["text"], name="Rule description"))
 current.append(rect(7.05, 2.25, 5.48, 3.05, COLORS["panel"], COLORS["line"], True, "Scoring panel"))
 current.append(text(7.33, 2.48, 4.9, 0.4, "VEŠTINA + ZNANJE", 12, COLORS["orange"], True, name="Scoring heading"))
-current.append(text(7.33, 2.92, 4.85, 0.65, "Golovi i odbrane daju hokej-poene. Tačni i brzi odgovori dodaju poene.", 13, COLORS["text"], name="Scoring explanation", valign="t"))
-for i, (value, label) in enumerate([("+100", "gol"), ("+50", "tačan odgovor"), ("+150", "pobeda")]):
+current.append(text(7.33, 2.92, 4.85, 0.65, "Golovi i odbrane daju hokej-poene. Tačni, brzi i tehnički odgovori dodaju poene.", 13, COLORS["text"], name="Scoring explanation", valign="t"))
+for i, (value, label) in enumerate([("+100", "gol"), ("+100", "tačan odgovor"), ("+150", "pobeda")]):
     x = 7.32 + i * 1.68
     current.append(rect(x, 4.12, 1.52, 0.86, COLORS["panel2"], COLORS["line"], True, "Score item"))
     current.append(text(x + 0.08, 4.2, 1.36, 0.34, value, 18, COLORS["text"], True, align="c", name="Score value"))
@@ -257,7 +263,7 @@ def write_package():
         zf.writestr("ppt/presentation.xml", '''<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <p:presentation xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main">
 <p:sldMasterIdLst><p:sldMasterId id="2147483648" r:id="rId1"/></p:sldMasterIdLst>
-<p:sldIdLst>''' + "".join(f'<p:sldId id="{255 + i}" r:id="rId{i + 2}"/>' for i in range(len(slides))) + f'''</p:sldIdLst><p:sldSz cx="{SW}" cy="{SH}" type="screen16x9"/><p:notesSz cx="6858000" cy="9144000"/></p:presentation>''')
+<p:sldIdLst>''' + "".join(f'<p:sldId id="{256 + i}" r:id="rId{i + 2}"/>' for i in range(len(slides))) + f'''</p:sldIdLst><p:sldSz cx="{SW}" cy="{SH}" type="screen16x9"/><p:notesSz cx="6858000" cy="9144000"/></p:presentation>''')
         zf.writestr("ppt/_rels/presentation.xml.rels", f'''<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Relationships xmlns="{ns_rel}"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideMaster" Target="slideMasters/slideMaster1.xml"/>''' + "".join(f'<Relationship Id="rId{i + 2}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide" Target="slides/slide{i + 1}.xml"/>' for i in range(len(slides))) + '</Relationships>')
         zf.writestr("ppt/slideMasters/slideMaster1.xml", '''<?xml version="1.0" encoding="UTF-8" standalone="yes"?>

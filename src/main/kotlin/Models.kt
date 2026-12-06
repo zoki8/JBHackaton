@@ -9,6 +9,8 @@ data class MatchResult(
     val goalsPlayer: Int = 0, val goalsJunie: Int = 0,
     val correct: Int = 0, val wrong: Int = 0, val tech: Int = 0, val fast: Int = 0,
     val symbols: Int = 0, val saves: Int = 0, val win: Boolean = false,
+    val rewardPin: Int = 100, val rewardStickers: Int = 300, val rewardPen: Int = 400, val rewardMug: Int = 500,
+    val prize: String = "",
     val points: Int = 0,
     val ts: Long = 0,
 )
@@ -30,19 +32,33 @@ data class GameConfig(
     val speed: Double = 1.0,
     val goal: Int = 180,
     val taunt: Boolean = true,
+    val rewardPin: Int = 100,
+    val rewardStickers: Int = 300,
+    val rewardPen: Int = 400,
+    val rewardMug: Int = 500,
     val symbols: Map<String, Boolean> = SYMBOLS.associateWith { true },
 ) {
     /** Vraća kopiju u kojoj su sve vrednosti u dozvoljenim opsezima. */
-    fun clamped(): GameConfig = copy(
-        dur = dur.coerceIn(30, 300),
-        mode = mode.takeIf { it in MODES } ?: "classic",
-        qTime = qTime.coerceIn(3, 10),
-        aiLevel = aiLevel.coerceIn(1, 3),
-        every = every.coerceIn(4, 30),
-        speed = (if (speed.isFinite()) speed else 1.0).coerceIn(0.6, 1.6),
-        goal = goal.coerceIn(120, 260),
-        symbols = SYMBOLS.associateWith { symbols[it] ?: true },
-    )
+    fun clamped(): GameConfig {
+        val pin = rewardPin.coerceIn(0, 10_000)
+        val stickers = rewardStickers.coerceIn(pin + 1, 10_001)
+        val pen = rewardPen.coerceIn(stickers + 1, 10_002)
+        val mug = rewardMug.coerceIn(pen + 1, 10_003)
+        return copy(
+            dur = dur.coerceIn(30, 300),
+            mode = mode.takeIf { it in MODES } ?: "classic",
+            qTime = qTime.coerceIn(3, 10),
+            aiLevel = aiLevel.coerceIn(1, 3),
+            every = every.coerceIn(4, 30),
+            speed = (if (speed.isFinite()) speed else 1.0).coerceIn(0.6, 1.6),
+            goal = goal.coerceIn(120, 260),
+            rewardPin = pin,
+            rewardStickers = stickers,
+            rewardPen = pen,
+            rewardMug = mug,
+            symbols = SYMBOLS.associateWith { symbols[it] ?: true },
+        )
+    }
 
     companion object {
         val SYMBOLS = listOf("air", "steer", "junie", "idea", "kotlin", "pycharm", "webstorm", "bug")
@@ -65,7 +81,7 @@ data class ConfigFile(
 data class MatchRecord(val match: MatchResult, val onBoard: Boolean = true)
 
 @Serializable
-data class LeaderboardEntry(val rank: Int, val nick: String, val points: Int, val mode: String, val ts: Long, val correct: Int = 0)
+data class LeaderboardEntry(val rank: Int, val nick: String, val points: Int, val mode: String, val ts: Long, val correct: Int = 0, val id: String = "", val prize: String = "")
 
 @Serializable
 data class Leaderboard(val day: String, val entries: List<LeaderboardEntry>)

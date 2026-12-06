@@ -17,13 +17,27 @@ import java.time.ZoneId
 object Scoring {
     fun points(m: MatchResult): Int = maxOf(
         0,
-        m.goalsPlayer * 100 + m.correct * 50 + m.tech * 25 + m.fast * 25 +
+        m.goalsPlayer * 100 + m.correct * 100 + m.fast * 25 +
             m.symbols * 20 + m.saves * 10 + (if (m.win) 150 else 0) - m.wrong * 20,
     )
 }
 
+object PrizeRules {
+    fun forPoints(points: Int, pin: Int, stickers: Int, pen: Int, mug: Int): String = when {
+        points >= mug -> "Šolja"
+        points >= pen -> "Hemijska olovka"
+        points >= stickers -> "Nalepnice"
+        points >= pin -> "Pin"
+        else -> "Nema nagrade"
+    }
+}
+
 val AppJson = Json { ignoreUnknownKeys = true; encodeDefaults = true; isLenient = false }
 private val FileJson = Json(AppJson) { prettyPrint = true }
+private const val MAX_MATCH_GOALS = 300
+private const val MAX_MATCH_QUESTIONS = 300
+private const val MAX_MATCH_SYMBOLS = 100
+private const val MAX_MATCH_SAVES = 3_000
 
 /**
  * Sve stanje servera, u JSON fajlovima u [dir]:
@@ -110,18 +124,30 @@ class Storage(
             saveDay(day)
         }
         val rec = list.first { it.match.id == m.id }
-        val rank = rec.match.nick.takeIf { it.isNotBlank() && rec.onBoard }?.let { nick ->
-            board(day).indexOfFirst { it.nick.equals(nick, ignoreCase = true) }.takeIf { it >= 0 }?.plus(1)
+        val rank = rec.match.nick.takeIf { it.isNotBlank() && rec.onBoard }?.let {
+            board(day).indexOfFirst { it.id == rec.match.id }.takeIf { index -> index >= 0 }?.plus(1)
         }
         MatchResponse(ok = true, points = rec.match.points, rank = rank, day = day.toString(), duplicate = duplicate)
     }
 
     private fun sanitize(m: MatchResult): MatchResult {
         require(m.id.isNotBlank() && m.id.length <= 64) { "id je obavezan (najviše 64 znaka)" }
-        val c = { v: Int -> v.coerceIn(0, 999) }
+        require(m.goalsPlayer >= 0 && m.goalsJunie >= 0 && m.goalsPlayer.toLong() + m.goalsJunie <= MAX_MATCH_GOALS) {
+            "Broj golova nije moguć za jednu partiju"
+        }
+        require(m.correct >= 0 && m.wrong >= 0 && m.correct.toLong() + m.wrong <= MAX_MATCH_QUESTIONS) {
+            "Broj odgovora nije moguć za jednu partiju"
+        }
+        require(m.tech in 0..m.correct && m.fast in 0..m.correct) { "Broj bonus odgovora nije moguć" }
+        require(m.symbols in 0..MAX_MATCH_SYMBOLS) { "Broj prikupljenih simbola nije moguć" }
+        require(m.saves in 0..MAX_MATCH_SAVES) { "Broj odbrana nije moguć" }
+        val rewardPin = m.rewardPin.coerceIn(0, 10_000)
+        val rewardStickers = m.rewardStickers.coerceIn(rewardPin + 1, 10_001)
+        val rewardPen = m.rewardPen.coerceIn(rewardStickers + 1, 10_002)
+        val rewardMug = m.rewardMug.coerceIn(rewardPen + 1, 10_003)
         val nick = m.nick.replace(Regex("<[^>]*>"), "").replace(Regex("[<>&\"'`\\p{Cntrl}]"), "").trim().take(16).trim()
-        val gp = c(m.goalsPlayer)
-        val gj = c(m.goalsJunie)
+        val gp = m.goalsPlayer
+        val gj = m.goalsJunie
         val win = when {
             gp > gj -> true
             gp < gj -> false
@@ -131,27 +157,35 @@ class Storage(
         val ts = if (m.ts <= 0 || m.ts > t + 86_400_000L) t else m.ts
         val clean = m.copy(
             id = m.id.trim(), nick = nick, mode = m.mode.takeIf { it in GameConfig.MODES } ?: "classic",
-            goalsPlayer = gp, goalsJunie = gj, correct = c(m.correct), wrong = c(m.wrong),
-            tech = c(m.tech).coerceAtMost(c(m.correct)), fast = c(m.fast).coerceAtMost(c(m.correct)),
-            symbols = c(m.symbols), saves = c(m.saves), win = win, ts = ts,
+            goalsPlayer = gp, goalsJunie = gj, correct = m.correct, wrong = m.wrong,
+            tech = m.tech, fast = m.fast,
+            symbols = m.symbols, saves = m.saves, win = win, ts = ts,
+            rewardPin = rewardPin, rewardStickers = rewardStickers, rewardPen = rewardPen, rewardMug = rewardMug,
         )
-        return clean.copy(points = Scoring.points(clean))
+        val points = Scoring.points(clean)
+        return clean.copy(
+            points = points,
+            prize = PrizeRules.forPoints(points, rewardPin, rewardStickers, rewardPen, rewardMug),
+        )
     }
 
     fun leaderboard(day: LocalDate = today()): Leaderboard = synchronized(lock) {
         Leaderboard(day.toString(), board(day).take(20))
     }
 
-    /** Najbolji rezultat po nadimku (bez obzira na velika/mala slova), pa po poenima, pa ko je ranije. */
+    /** Svaki sačuvani meč je poseban red; bolji skorovi idu prvi, pa ranije sačuvani. */
     private fun board(day: LocalDate): List<LeaderboardEntry> =
         day(day).asSequence()
             .filter { it.onBoard && it.match.nick.isNotBlank() }
             .map { it.match }
-            .groupBy { it.nick.lowercase() }
-            .values
-            .map { ms -> ms.sortedWith(compareByDescending<MatchResult> { it.points }.thenBy { it.ts }).first() }
             .sortedWith(compareByDescending<MatchResult> { it.points }.thenBy { it.ts })
-            .mapIndexed { i, m -> LeaderboardEntry(i + 1, m.nick, m.points, m.mode, m.ts, m.correct) }
+            .mapIndexed { i, m ->
+                val prize = m.prize.ifBlank {
+                    PrizeRules.forPoints(m.points, m.rewardPin, m.rewardStickers, m.rewardPen, m.rewardMug)
+                }
+                LeaderboardEntry(i + 1, m.nick, m.points, m.mode, m.ts, m.correct, m.id, prize)
+            }
+            .toList()
 
     /** Briše današnju rang listu. Mečevi ostaju u statistici. */
     fun clearLeaderboard(day: LocalDate = today()): Int = synchronized(lock) {

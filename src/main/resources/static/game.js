@@ -17,8 +17,9 @@
     image.src = `/icons/${symbol.icon}.svg`;
     return [key, image];
   }));
-  const DEFAULT_CONFIG = {dur: 90, mode: 'classic', qTime: 5, aiLevel: 2, every: 12, speed: 1, goal: 180, taunt: true, symbols: Object.fromEntries(Object.keys(SYM).map(key => [key, true]))};
+  const DEFAULT_CONFIG = {dur: 90, mode: 'classic', qTime: 5, aiLevel: 2, every: 12, speed: 1, goal: 180, taunt: true, rewardPin: 100, rewardStickers: 300, rewardPen: 400, rewardMug: 500, symbols: Object.fromEntries(Object.keys(SYM).map(key => [key, true]))};
   const $ = id => document.getElementById(id);
+  const ANSWER_POINTS = BoothBaitAnswerScoring.POINTS;
   const canvas = $('game'), ctx = canvas.getContext('2d');
   const courtCanvas = document.createElement('canvas');
   courtCanvas.width = W; courtCanvas.height = H;
@@ -45,7 +46,7 @@
   let paddles = [], pucks = [], effects = {}, effectOwners = {}, item = null, remaining = config.dur;
   let question = null, questionStart = 0, questionLeft = 0, questionAnswered = false, questionResolve = null, questionTimer = null, serveTimer = null;
   let lastTech = [], lastShortcut = [], lastAir = [], matchId = null, matchResult = null, pointerIds = new Set();
-  let muted = false, lastFrame = performance.now(), symbolClock = 0, healthClock = 0, hudClock = 0, bubbleClock = 5, bubble = null, lastHud = '';
+  let muted = false, lastFrame = performance.now(), symbolClock = 0, healthClock = 0, hudClock = 0, bubbleClock = 5, bubble = null, lastHud = '', flushingPending = false;
 
   function localBoard() { return safe.get(`boothbait-board-${new Date().toLocaleDateString('sv-SE')}`, []); }
   function saveLocalBoard(entries) { safe.set(`boothbait-board-${new Date().toLocaleDateString('sv-SE')}`, entries); }
@@ -172,18 +173,18 @@
   function answerQuestion(index) {
     if (phase !== 'question' || questionAnswered) return;
     questionAnswered = true;
-    const elapsed = (performance.now() - questionStart) / 1000, correct = index === 0;
+    const elapsed = (performance.now() - questionStart) / 1000;
+    const correct = BoothBaitAnswerScoring.recordAnswer(paddles[0], index, question.type, elapsed);
     const buttons = [...$('question-options').querySelectorAll('button')];
-    buttons.forEach(button => { button.disabled = true; if (button.textContent === question.answers[0]) button.classList.add('correct'); if (button.dataset.answer === String(index) && !correct) button.classList.add('wrong'); });
+    buttons.forEach(button => { button.disabled = true; if (button.dataset.answer === '0') button.classList.add('correct'); if (button.dataset.answer === String(index) && !correct) button.classList.add('wrong'); });
     if (correct) {
-      paddles[0].correct++; if (question.type === 'tech') paddles[0].tech++;
-      if (elapsed < 2) paddles[0].fast++;
-      $('question-result').textContent = `Tačno${elapsed < 2 ? ' · brz odgovor +25' : ''}!`;
+      const earned = BoothBaitAnswerScoring.pointsForAnswer(correct, question.type, elapsed);
+      const bonuses = [elapsed < 2 && `brz odgovor +${ANSWER_POINTS.fast}`].filter(Boolean);
+      $('question-result').textContent = `Tačno · +${earned} poena · ${paddles[0].correct} ukupno${bonuses.length ? ` · ${bonuses.join(' · ')}` : ''}!`;
       sayRandom(['Tačno. Green check — lep posao.', 'Ovaj odgovor ide pravo u main.', 'U redu, priznajem: to je bio čist commit.']);
       playTone(680, .12);
     } else {
-      paddles[0].wrong++;
-      $('question-result').textContent = 'Netačno · −20 poena';
+      $('question-result').textContent = `Netačno · ${paddles[0].correct} tačnih ukupno · −${Math.abs(ANSWER_POINTS.wrong)} poena`;
       playTone(220, .2, 'sawtooth');
       if (config.taunt) sayRandom(['Pao na review — probamo Alt+Enter?', 'Jesi li ovaj odgovor testirao pre commita?', 'Da otvorim issue ili vidiš grešku sam?']);
     }
@@ -194,13 +195,16 @@
       $('question-screen').hidden = true;
       if (questionResolve) questionResolve(correct);
       questionResolve = null;
-    }, 1900);
+    }, 3000);
   }
   function questionTimeout() {
     if (phase !== 'question' || questionAnswered) return;
-    questionAnswered = true; $('question-result').textContent = question.tag.includes('Code Review') ? 'Vreme je isteklo · gol je poništen' : 'Vreme je isteklo · servira Junie';
+    questionAnswered = true; BoothBaitAnswerScoring.recordTimeout(paddles[0]);
+    $('question-result').textContent = question.tag.includes('Code Review')
+      ? `Isteklo · ${paddles[0].correct} tačnih ukupno · −${Math.abs(ANSWER_POINTS.wrong)} poena · gol je poništen`
+      : `Isteklo · ${paddles[0].correct} tačnih ukupno · −${Math.abs(ANSWER_POINTS.wrong)} poena · servira Junie`;
     $('question-explanation').textContent = question.explain;
-    [...$('question-options').querySelectorAll('button')].forEach(button => { button.disabled = true; if (button.textContent === question.answers[0]) button.classList.add('correct'); });
+    [...$('question-options').querySelectorAll('button')].forEach(button => { button.disabled = true; if (button.dataset.answer === '0') button.classList.add('correct'); });
     questionTimer = window.setTimeout(() => {
       questionTimer = null;
       if (phase !== 'question') return;
@@ -232,7 +236,7 @@
       : ['Junie iz JetBrains Air-a. Hajde da vidimo kako ti radi odbrana.', 'Spremna za meč. Ja donosim AI, ti donesi dobar commit.', 'Junie ovde — obećavam da ću ovaj meč pregledati pažljivije od tvog poslednjeg pull requesta.']);
     nextServe(null);
   }
-  function basePoints(player) { return player.score * 100 + player.correct * 50 + player.tech * 25 + player.fast * 25 + player.symbols * 20 + player.saves * 10 - player.wrong * 20; }
+  function basePoints(player) { return player.score * 100 + player.correct * ANSWER_POINTS.correct + player.fast * ANSWER_POINTS.fast + player.symbols * 20 + player.saves * 10 + player.wrong * ANSWER_POINTS.wrong; }
   function points(player) { return Math.max(0, basePoints(player) + (player.won ? 150 : 0)); }
   function finishMatch() {
     if (phase === 'end') return;
@@ -252,45 +256,56 @@
         : config.taunt
           ? goalDifference <= -3 ? 'Junie je zatvorila issue — da vratim tvoju odbranu na review?' : 'Junie uzima rundu — želiš li još jedan refactor?'
           : 'Dobar meč — sledeći pokušaj može da prebaci build u zeleno.';
-    const score = points(player), prize = BoothBaitPrizes.prizeForCorrectAnswers(player.correct);
+    const score = points(player), prize = BoothBaitPrizes.prizeForPoints(score, config);
     $('match-stats').innerHTML = [
-      ['Golovi ×100', `${player.score} · ${player.score * 100}`], ['Tačno ×50', `${player.correct} · ${player.correct * 50}`],
-      ['Tech bonus ×25', `${player.tech} · ${player.tech * 25}`], ['Brzo ×25', `${player.fast} · ${player.fast * 25}`],
+      ['Golovi ×100', `${player.score} · ${player.score * 100}`], [`Tačno ×${ANSWER_POINTS.correct}`, `${player.correct} · ${player.correct * ANSWER_POINTS.correct}`],
+      ['Tehnička pitanja tačno', player.tech], [`Brzo ×${ANSWER_POINTS.fast}`, `${player.fast} · ${player.fast * ANSWER_POINTS.fast}`],
       ['Simboli ×20', `${player.symbols} · ${player.symbols * 20}`], ['Odbrane ×10', `${player.saves} · ${player.saves * 10}`],
       ['Pobeda bonus', player.won ? '+150' : '0'], ['Netačni ×−20', `${player.wrong} · −${player.wrong * 20}`],
-      ['UKUPNO JetBrainer poena', score], ['Tačnih odgovora', player.correct], ['Nagrada', prize],
+      ['UKUPNO JetBrainer poena', score], ['Tačnih odgovora', `${player.correct} / ${player.correct + player.wrong}`], ['Nagrada za poene', prize],
     ].map(([label, value]) => `<div class="stat"><b>${value}</b><small>${label}</small></div>`).join('');
-    matchResult = {id: matchId, nick: '', mode: config.mode, goalsPlayer: player.score, goalsJunie: junie.score, correct: player.correct, wrong: player.wrong, tech: player.tech, fast: player.fast, symbols: player.symbols, saves: player.saves, win: player.won, points: score, ts: Date.now()};
-    queueMatch(matchResult); $('save-result').textContent = 'Rezultat sačuvan lokalno; sinhronizacija se ponavlja automatski.';
+    matchResult = {id: matchId, nick: '', mode: config.mode, goalsPlayer: player.score, goalsJunie: junie.score, correct: player.correct, wrong: player.wrong, tech: player.tech, fast: player.fast, symbols: player.symbols, saves: player.saves, win: player.won, rewardPin: config.rewardPin, rewardStickers: config.rewardStickers, rewardPen: config.rewardPen, rewardMug: config.rewardMug, prize, points: score, ts: Date.now()};
+    $('save-result').textContent = 'Unesi nadimak i sačuvaj rezultat na rang-listu.';
     $('nickname').value = safe.get('boothbait-nick', ''); $('end-screen').hidden = false;
-    void flushPending();
   }
   function queueMatch(result) {
     const rows = pending().filter(row => row.id !== result.id); rows.push(result); safe.set('boothbait-pending', rows);
   }
   async function flushPending() {
-    for (const result of pending()) {
-      try {
-        const response = await api('/api/match', {method: 'POST', body: JSON.stringify(result)});
-        safe.set('boothbait-pending', pending().filter(row => row.id !== result.id));
-        setOnline(true);
-        if (matchResult?.id === result.id) $('save-result').textContent = response.rank ? `Sačuvano · mesto ${response.rank}. na listi.` : 'Rezultat je stigao na server.';
-        if (result.nick) await refreshLeaderboard();
-      } catch (_) { setOnline(false); break; }
+    if (flushingPending) return;
+    flushingPending = true;
+    try {
+      for (const result of pending()) {
+        if (!result.nick?.trim()) continue;
+        try {
+          const response = await api('/api/match', {method: 'POST', body: JSON.stringify(result)});
+          safe.set('boothbait-pending', pending().filter(row => row.id !== result.id));
+          setOnline(true);
+          if (matchResult?.id === result.id) $('save-result').textContent = response.rank ? `Sačuvano · mesto ${response.rank}. na listi.` : 'Rezultat je stigao na server.';
+          await refreshLeaderboard();
+        } catch (_) {
+          setOnline(false);
+          if (matchResult?.id === result.id) $('save-result').textContent = 'Sačuvano na ovom uređaju; sinhronizovaće se kada se veza vrati.';
+          break;
+        }
+      }
+    } finally {
+      flushingPending = false;
     }
   }
   async function submitResult() {
     if (!matchResult) return;
     const nick = $('nickname').value.trim().replace(/[<>"'`&\p{Cc}]/gu, '').slice(0, 16);
     if (!nick) { $('save-result').textContent = 'Unesi nadimak za rang listu.'; $('nickname').focus(); return; }
-    safe.set('boothbait-nick', nick); matchResult = {...matchResult, nick}; queueMatch(matchResult);
+    safe.set('boothbait-nick', nick);
+    const submitted = {...matchResult, nick}; matchResult = submitted; queueMatch(submitted);
+    const rows = localBoard().filter(row => row.id !== submitted.id);
+    rows.push(submitted);
+    rows.sort((a, b) => b.points - a.points || a.ts - b.ts);
+    const ranked = rows.slice(0, 20).map((row, index) => ({...row, rank: index + 1}));
+    saveLocalBoard(ranked); renderLeaderboard(ranked);
     $('save-result').textContent = 'Čuvam rezultat…'; await flushPending();
-    const rows = localBoard(), existing = rows.findIndex(row => row.nick?.toLowerCase() === nick.toLowerCase());
-    if (existing < 0 || (rows[existing].points ?? 0) <= matchResult.points) {
-      if (existing >= 0) rows.splice(existing, 1);
-      rows.push({nick, points: matchResult.points, mode: matchResult.mode, correct: matchResult.correct, ts: matchResult.ts});
-    }
-    rows.sort((a, b) => b.points - a.points || a.ts - b.ts); saveLocalBoard(rows.slice(0, 20));
+    if (pending().some(row => row.id === submitted.id)) $('save-result').textContent = 'Sačuvano na ovom uređaju; sinhronizovaće se kada se veza vrati.';
   }
   async function refreshLeaderboard() {
     try {
@@ -300,7 +315,7 @@
   }
   function renderLeaderboard(rows) {
     $('leaderboard-content').innerHTML = rows.length
-      ? `<table class="list"><thead><tr><th>#</th><th>Nadimak</th><th>Mod</th><th>Poeni</th><th>Tačno / nagrada</th></tr></thead><tbody>${rows.slice(0, 20).map((row, i) => { const correct = row.correct ?? 0; return `<tr><td class="rank">${row.rank || i + 1}</td><td>${escapeHtml(row.nick)}</td><td>${row.mode === 'review' ? 'Review' : 'Klasik'}</td><td>${row.points ?? row.s ?? 0}</td><td>${correct} · ${escapeHtml(BoothBaitPrizes.prizeForCorrectAnswers(correct))}</td></tr>`; }).join('')}</tbody></table>`
+      ? `<table class="list"><thead><tr><th>#</th><th>Nadimak</th><th>Mod</th><th>Poeni</th><th>Tačno / nagrada</th></tr></thead><tbody>${rows.slice(0, 20).map((row, i) => { const correct = row.correct ?? 0, score = row.points ?? row.s ?? 0; return `<tr><td class="rank">${row.rank || i + 1}</td><td>${escapeHtml(row.nick)}</td><td>${row.mode === 'review' ? 'Review' : 'Klasik'}</td><td>${score}</td><td>${correct} · ${escapeHtml(row.prize || BoothBaitPrizes.prizeForPoints(score))}</td></tr>`; }).join('')}</tbody></table>`
       : '<p class="muted">Rang lista je prazna. Budi prvi!</p>';
   }
   function escapeHtml(value) { return String(value).replace(/[&<>"']/g, char => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[char])); }
@@ -605,7 +620,7 @@
     try {
       const health = await fetchWithTimeout(`/api/health?dev=${encodeURIComponent(deviceId)}`);
       setOnline(true);
-      if (round !== null && health.round !== round && phase !== 'menu') stopMatch();
+      if (round !== null && health.round !== round && phase !== 'menu' && phase !== 'end') stopMatch();
       if (cfgVer !== null && health.cfgVer !== cfgVer && phase === 'menu') void refreshConfig();
       round = health.round; cfgVer = health.cfgVer;
       void flushPending();

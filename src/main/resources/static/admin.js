@@ -12,9 +12,14 @@
     {key: 'speed', label: 'Brzina paka', type: 'number', min: .6, max: 1.6, step: .1},
     {key: 'goal', label: 'Širina gola', type: 'number', min: 120, max: 260, step: 10},
     {key: 'taunt', label: 'Junie provocira (ragebait)', type: 'checkbox'},
+    {key: 'rewardPin', label: 'Pin od ukupno poena', type: 'number', min: 0, max: 10000, step: 10},
+    {key: 'rewardStickers', label: 'Nalepnice od ukupno poena', type: 'number', min: 0, max: 10000, step: 10},
+    {key: 'rewardPen', label: 'Hemijska od ukupno poena', type: 'number', min: 0, max: 10000, step: 10},
+    {key: 'rewardMug', label: 'Šolja od ukupno poena', type: 'number', min: 0, max: 10000, step: 10},
   ];
   const symbolKeys = ['air', 'steer', 'junie', 'idea', 'kotlin', 'pycharm', 'webstorm', 'bug'];
   let boardRows = [];
+  let gameConfig = BoothBaitPrizes.DEFAULT_THRESHOLDS;
   let gameUrls = [];
   let selectedGameUrl = '';
 
@@ -25,6 +30,7 @@
     return body;
   }
   function buildForm(config) {
+    gameConfig = {...config, ...BoothBaitPrizes.normalizeThresholds(config)};
     const form = $('config-form');
     const controls = fields.map(field => {
       const label = `<label for="cfg-${field.key}">${field.label}</label>`;
@@ -36,17 +42,19 @@
     form.innerHTML = controls.join('');
     fields.forEach(field => {
       const input = form.elements.namedItem(field.key);
-      if (field.type === 'checkbox') input.checked = !!config[field.key];
-      else input.value = config[field.key];
+      if (field.type === 'checkbox') input.checked = !!gameConfig[field.key];
+      else input.value = gameConfig[field.key];
     });
-    symbolKeys.forEach(key => { form.elements.namedItem(`symbol-${key}`).checked = config.symbols?.[key] !== false; });
+    symbolKeys.forEach(key => { form.elements.namedItem(`symbol-${key}`).checked = gameConfig.symbols?.[key] !== false; });
     renderBoard(boardRows);
   }
   function readForm() {
     const payload = {};
     fields.forEach(field => {
       const input = $('config-form').elements.namedItem(field.key);
-      payload[field.key] = field.type === 'checkbox' ? input.checked : field.type === 'number' ? Number(input.value) : input.value;
+      payload[field.key] = field.type === 'checkbox' ? input.checked : field.type === 'number'
+        ? field.key.startsWith('reward') ? Math.round(Number(input.value)) : Number(input.value)
+        : input.value;
     });
     payload.symbols = Object.fromEntries(symbolKeys.map(key => [key, $('config-form').elements.namedItem(`symbol-${key}`).checked]));
     return payload;
@@ -66,10 +74,10 @@
     $('leaderboard').innerHTML = boardRows.length
       ? `<table><thead><tr><th>#</th><th>Nadimak</th><th>Mod</th><th>Poeni</th><th>Tačno</th><th>Nagrada</th></tr></thead><tbody>${boardRows.map(row => `<tr><td>${row.rank}</td><td>${escapeHtml(row.nick)}</td><td>${row.mode === 'review' ? 'Code Review' : 'Klasik'}</td><td>${row.points}</td><td>${row.correct ?? 0}</td><td>${rewardFor(row)}</td></tr>`).join('')}</tbody></table>`
       : '<p class="muted">Još nema rezultata.</p>';
-    $('prize-info').textContent = 'Nagrada se određuje prema broju tačnih odgovora tokom meča: 1–2 — pin; 3 — multitool ili oznaka za prtljag; 4 — Kodee; 5+ — šolja. Hokej poeni određuju rang-listu.';
+    $('prize-info').textContent = `Svaki meč ima zaseban red. Nagrada se računa po ukupnim poenima: pin ${gameConfig.rewardPin}+, nalepnice ${gameConfig.rewardStickers}+, hemijska ${gameConfig.rewardPen}+, šolja ${gameConfig.rewardMug}+; pragovi važe za nove mečeve.`;
   }
   function rewardFor(row) {
-    return BoothBaitPrizes.prizeForCorrectAnswers(row.correct ?? 0);
+    return row.prize || BoothBaitPrizes.prizeForPoints(row.points ?? 0, gameConfig);
   }
   function renderGameAccess(urls) {
     gameUrls = Array.isArray(urls) ? urls : [];
@@ -110,7 +118,9 @@
     renderStats(stats); renderBoard(leaderboard.entries);
     renderGameAccess(status.urls);
     if (loadConfig) buildForm(await api('/api/config'));
-    $('admin-connection').textContent = `${status.tablets} tablet(a) aktivno · ${status.day}`;
+    // Stari server (pokrenut pre izmena koda) ne vraća `correct`/`prize`; tada bi admin tiho prikazao 0 i „Nema nagrade“.
+    const outdated = (leaderboard.entries || []).some(row => !('correct' in row) || !('prize' in row));
+    $('admin-connection').textContent = `${status.tablets} tablet(a) aktivno · ${status.day}${outdated ? ' · ⚠ SERVER JE ZASTAREO: restartuj BoothBait' : ''}`;
     $('server-info').textContent = `Runda ${status.round} · link za tablet: ${status.urls.join(' · ') || 'uključi hotspot'}`;
   }
   function showDashboard() {
@@ -131,7 +141,7 @@
     catch (error) { $('config-message').textContent = error.message; }
   });
   $('reset-config').addEventListener('click', async () => {
-    try { await api('/api/config/reset', {method: 'POST'}); $('config-message').textContent = 'Podešavanja su vraćena na podrazumevana.'; await refresh(true); }
+    try { await api('/api/config/reset', {method: 'POST'}); $('config-message').textContent = 'Podešavanja su vraćena · važe od sledećeg meča.'; await refresh(true); }
     catch (error) { $('config-message').textContent = error.message; }
   });
   $('new-round').addEventListener('click', async () => {

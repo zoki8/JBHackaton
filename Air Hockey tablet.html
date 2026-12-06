@@ -129,7 +129,7 @@ button:hover{background:#ffffff12}button:focus-visible,input:focus-visible,selec
         <div class="ov on" id="ovStart"><div class="pop splash" role="dialog" aria-label="Start">
           <div class="sp-t">Mo&#382;e&scaron; li da pobedi&scaron; Junie?</div>
           <div class="sp-m" id="mTitle"></div>
-          <div class="sp-m">Nagrade za ta&#269;ne odgovore tokom me&#269;a: 1–2 — pin; 3 — multitool ili oznaka za prtljag; 4 — Kodee; 5+ — &scaron;olja.</div>
+          <div class="sp-m">Nagrada se ra&#269;una po ukupnim poenima; pragovi se pode&scaron;avaju u pode&scaron;avanjima i va&#382;e od slede&#263;eg me&#269;a. Ta&#269;ni odgovori se broje posebno.</div>
           <div class="sp-c">
             <div class="pc a"><b>Ti &middot; leva strana</b><div class="kr" style="color:var(--mute)">Vodi palicu prstom po svojoj polovini.</div><div class="kr" style="color:var(--mute)">Pre servisa odgovori na pitanje o pre&#269;ici.</div></div>
             <div class="pc b"><b id="p2name">Junie &middot; desna strana</b><div class="kr" style="color:var(--mute)">JetBrains AI agent, radi u Air-u.</div><div class="kr" style="color:var(--mute)">Koristi iste JetBrains alate kao ti.</div></div>
@@ -195,7 +195,7 @@ button:hover{background:#ffffff12}button:focus-visible,input:focus-visible,selec
 </style>
         <div class="ov" id="ovLb"><div class="pop" style="width:min(560px,100%)" role="dialog" aria-label="Rang lista dana">
           <div class="hd"><b>Rang lista dana</b><span id="lbDate"></span><button style="margin-left:auto" id="lbClose" aria-label="Zatvori">&#10005;</button></div>
-          <div style="padding:10px 14px 4px;font-size:13px;color:var(--mute)">Nagrada zavisi od tačnih odgovora tokom meča, ne od mesta na ovoj hokej-rang-listi: 1–2 — pin; 3 — multitool ili oznaka za prtljag; 4 — Kodee; 5+ — šolja. Računa se najbolji rezultat po nadimku.</div>
+          <div style="padding:10px 14px 4px;font-size:13px;color:var(--mute)">Nagrada zavisi od ukupnih poena, ne od broja tačnih odgovora ni mesta na listi. Pragovi važe od sledećeg meča. Svaki sačuvani meč ima poseban red.</div>
           <div class="lbt" id="lbTable"></div>
         </div></div>
         <div class="ov" id="ovSet"><div class="pop" style="width:min(520px,100%)" role="dialog" aria-label="Pode&scaron;avanja">
@@ -315,7 +315,7 @@ const MODES={
  classic:{n:'Klasik',c:'#3574F0',d:'Ti protiv Junie, JetBrains AI agenta, 90 sekundi, pobeđuje ko da više golova. Pre svakog servisa samo ti dobijaš pitanje (najčešće tehničko: Java, Kotlin, Git, refaktorisanje, AI agenti). Tačno: tvoj servis. Netačno: servira Junie.',o:{}},
  review:{n:'Code Review',c:'#F2C55C',d:'Tvoj gol mora da prođe review: odmah odgovaraš na pitanje. Tačno: gol se priznaje. Netačno: Changes requested, gol se poništava. Junijini golovi uvek važe.',o:{review:true}}
 };
-const DEF={goals:5,dur:90,golden:0,every:12,speed:1,questions:true,qTime:5,airMode:true,airEvery:3,maxStreak:5,goal:180,aiLevel:2,rotate:true,taunt:false,qMix:'mix',syms:{air:1,steer:1,junie:1,idea:1,kotlin:1,pycharm:1,webstorm:1,bug:1}};
+const DEF={goals:5,dur:90,golden:0,every:12,speed:1,questions:true,qTime:5,airMode:true,airEvery:3,maxStreak:5,goal:180,aiLevel:2,rotate:true,taunt:false,qMix:'mix',rewardPin:100,rewardStickers:300,rewardPen:400,rewardMug:500,syms:{air:1,steer:1,junie:1,idea:1,kotlin:1,pycharm:1,webstorm:1,bug:1}};
 let cfg=load(),modeK='classic',opp='agent',M;
 function load(){try{const s=JSON.parse(localStorage.getItem('ah2-cfg')||'null');if(s)return Object.assign(structuredClone(DEF),s,{syms:Object.assign({},DEF.syms,s.syms||{})});}catch(e){}return structuredClone(DEF);}
 function saveCfg(){try{localStorage.setItem('ah2-cfg',JSON.stringify(cfg));}catch(e){}}
@@ -409,8 +409,9 @@ function answer(p,j){if(phase!=='q'||qDone||!qWho.includes(p)||qAns[p])return;co
 function resolveQ(){if(qDone)return;qDone=true;const ok=qWho.filter(p=>qAns[p]&&qAns[p].ok);let server=null,fast=null;
  if(qWho.length===1){const p0=qWho[0];if(ok.length){server=p0;if(qAns[p0].t<2){fast=p0;P[p0].fast=(P[p0].fast||0)+1;}}else server=1-p0;}else if(ok.length===1)server=ok[0];else if(ok.length===2){server=qAns[0].t<=qAns[1].t?0:1;fast=server;P[server].fast=(P[server].fast||0)+1;}
  qWho.forEach(p=>{const a=qAns[p],el=$('qh'+p);if(!el)return;const rows=el.querySelectorAll('.opt'),rj=qPerm[p].indexOf(q.right);rows[rj].classList.add('right');
-  if(a&&!a.ok)rows[a.j].classList.add('wrong');if(a){a.ok?P[p].correct++:P[p].wrong++;if(a.ok&&q.tech)P[p].tech=(P[p].tech||0)+1;}
-  $('ql'+p).innerHTML=!a?'<b>Bez odgovora.</b> '+esc(q.ex):'<b>'+(a.ok?'Tačno':'Netačno')+' za '+a.t.toFixed(1)+' s'+(fast===p?' · brži, +25 poena':'')+'.</b> '+esc(q.ex);});
+  if(a&&!a.ok)rows[a.j].classList.add('wrong');if(a){a.ok?P[p].correct++:P[p].wrong++;if(a.ok&&q.tech)P[p].tech=(P[p].tech||0)+1;}else P[p].wrong++;
+  const earned=a&&a.ok?100+(fast===p?25:0):-20,bonus=[a&&a.ok&&fast===p?'brz odgovor +25':''].filter(Boolean).join(' · ');
+  $('ql'+p).innerHTML=!a?'<b>Bez odgovora · −20 poena · '+P[p].correct+' tačnih ukupno.</b> '+esc(q.ex):'<b>'+(a.ok?'Tačno · +'+earned+' poena':'Netačno · −20 poena')+' · '+P[p].correct+' tačnih ukupno za '+a.t.toFixed(1)+' s'+(bonus?' · '+bonus:'')+'.</b> '+esc(q.ex);});
  const msg=qWho.length===1?(ok.length?'Tačno! Ti serviraš.'+(fast!==null?' Brzo, +25 poena.':''):(qAns[qWho[0]]?'Netačno.':'Vreme je isteklo.')+' Servira Junie.'):server===null?'Niko nije tačno odgovorio. Pak ide u sredinu.':(fast!==null?'Oba tačno, brži je '+pname(server)+'. Servira.':pname(server)+' jedini tačno. Servira.');
  $('qWin').textContent=msg;if(M.taunt&&M.solo&&qWho.includes(0)){const a0=qAns[0];if(!a0||!a0.ok)setTimeout(()=>say(pick(TZ.wrong)),2300);else if(fast===0)setTimeout(()=>say(pick(TZ.fast)),2300);}log(msg,1);snd(ok.length?660:200,.25,ok.length?'triangle':'sawtooth',.1,ok.length?990:120);
  const res={};qWho.forEach(p=>res[p]={ok:!!(qAns[p]&&qAns[p].ok)});setTimeout(()=>{$('ovQ').classList.remove('on');qCb(server,res);},2200);}
@@ -441,9 +442,9 @@ function end(){phase='end';pucks=[];fx={};sym=null;bub=null;const a=P[0],b=P[1];
  $('endStats').innerHTML=[0,1].map(i=>{const pl=P[i],o=P[1-i],tt=title(pl,o);return '<div class="st'+(i?' b':'')+'"><h3>'+pname(i)+'</h3><div class="ttl">'+tt[0]+'</div><div class="tl">'+tt[1]+'</div><div class="jb">'+jbScore(pl)+' <small>JetBrainer poena</small></div><div class="tl" style="margin-top:2px">'+jbParts(pl)+'</div>'+lbBlock(i)+'</div>';}).join('');
  bindLb();
  $('ovEnd').classList.add('on');log('Process finished with exit code 0',1);[523,659,784].forEach((f,i)=>setTimeout(()=>snd(f,.25,'square',.08),i*170));}
-function jbScore(p){return Math.max(0,p.score*100+p.correct*50+Object.values(p.sym).reduce((a,b)=>a+b,0)*20+p.saves*10+(p.fast||0)*25+(p.win?150:0)+(p.tech||0)*25-p.wrong*20);}
-function prizeForCorrectAnswers(correct){if(correct>=1&&correct<=2)return'Pin';if(correct===3)return'Multitool ili oznaka za prtljag';if(correct===4)return'Kodee';if(correct>=5)return'Šolja';return'Nema nagrade';}
-function jbParts(p){const sy=Object.values(p.sym).reduce((a,b)=>a+b,0),r=[];if(p.score)r.push(p.score+' gol \u00d7 100');if(p.correct)r.push(p.correct+' ta\u010dno \u00d7 50');if(p.tech)r.push(p.tech+' tehni\u010dko +25');if(p.fast)r.push(p.fast+' brzo \u00d7 25');if(sy)r.push(sy+' simbol \u00d7 20');if(p.saves)r.push(p.saves+' odbrana \u00d7 10');if(p.win)r.push('pobeda +150');if(p.wrong)r.push(p.wrong+' neta\u010dno \u2212 20');return r.join(' \u00b7 ')||'jo\u0161 ni\u0161ta';}
+function jbScore(p){return Math.max(0,p.score*100+p.correct*100+Object.values(p.sym).reduce((a,b)=>a+b,0)*20+p.saves*10+(p.fast||0)*25+(p.win?150:0)-p.wrong*20);}
+function prizeForPoints(points,thresholds=M){if(points>=thresholds.rewardMug)return'Šolja';if(points>=thresholds.rewardPen)return'Hemijska olovka';if(points>=thresholds.rewardStickers)return'Nalepnice';if(points>=thresholds.rewardPin)return'Pin';return'Nema nagrade';}
+function jbParts(p){const sy=Object.values(p.sym).reduce((a,b)=>a+b,0),r=[];if(p.score)r.push(p.score+' gol \u00d7 100');if(p.correct)r.push(p.correct+' ta\u010dno \u00d7 100');if(p.tech)r.push(p.tech+' ta\u010dnih tehni\u010dkih');if(p.fast)r.push(p.fast+' brzo \u00d7 25');if(sy)r.push(sy+' simbol \u00d7 20');if(p.saves)r.push(p.saves+' odbrana \u00d7 10');if(p.win)r.push('pobeda +150');if(p.wrong)r.push(p.wrong+' neta\u010dno \u2212 20');return r.join(' \u00b7 ')||'jo\u0161 ni\u0161ta';}
 function title(p,o){if((p.sym.air||0)>=2)return['Multi-Agent Maniak','Tri paka nisu haos, to je paralelizam.'];
  if(p.correct>=3&&p.wrong===0)return['Shortcut Master','Miš ti ne treba. Nikad.'];
  if(p.rej>=2)return['Changes Requested','Review te ne voli. Još.'];
@@ -572,7 +573,7 @@ function loop(now){const dt=Math.min(.033,(now-last)/1000);last=now;
 reset();requestAnimationFrame(loop);
 
 /* podešavanja */
-const F=[['dur','Trajanje meča (s)',30,300,10],['golden','Zlatni gol posle nerešenog (s, 0 = bez)',0,120,10],['every','Simbol na svakih (s)',4,30,1],['speed','Brzina paka',.6,1.6,.1],['qTime','Vreme za pitanje (s)',3,10,1],['aiLevel','Težina agenta (1–3)',1,3,1],['goal','Širina gola',120,260,10]];
+const F=[['dur','Trajanje meča (s)',30,300,10],['golden','Zlatni gol posle nerešenog (s, 0 = bez)',0,120,10],['every','Simbol na svakih (s)',4,30,1],['speed','Brzina paka',.6,1.6,.1],['qTime','Vreme za pitanje (s)',3,10,1],['aiLevel','Težina agenta (1–3)',1,3,1],['goal','Širina gola',120,260,10],['rewardPin','Pin od ukupno poena',0,10000,10],['rewardStickers','Nalepnice od ukupno poena',0,10000,10],['rewardPen','Hemijska od ukupno poena',0,10000,10],['rewardMug','Šolja od ukupno poena',0,10000,10]];
 function openSet(){$('setForm').innerHTML=statHtml()+'<label for="f_mix">Vrsta pitanja</label><select id="f_mix"><option value="mix">mešano (više tehničkih)</option><option value="tech">samo tehnička</option><option value="sc">samo prečice</option></select>'+F.map(f=>'<label for="f_'+f[0]+'">'+f[1]+'</label><input type="number" id="f_'+f[0]+'" min="'+f[2]+'" max="'+f[3]+'" step="'+f[4]+'" value="'+cfg[f[0]]+'">').join('')+
  '<label for="f_q">Pitanja o prečicama</label><input type="checkbox" id="f_q"'+(cfg.questions?' checked':'')+'>'+'<label for="f_tz">Junie provocira (ragebait)</label><input type="checkbox" id="f_tz"'+(cfg.taunt?' checked':'')+'>'+'<label for="f_rot">Pitanja okrenuta ka igraču (tablet na stolu)</label><input type="checkbox" id="f_rot"'+(cfg.rotate?' checked':'')+'>'+
  '<div class="full">'+Object.keys(SYM).map(s=>'<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-s="'+s+'"'+(cfg.syms[s]?' checked':'')+'> '+SYM[s].t.split(':')[0]+'</label>').join('')+'</div>';
@@ -580,7 +581,7 @@ function openSet(){$('setForm').innerHTML=statHtml()+'<label for="f_mix">Vrsta p
 const closeSet=()=>{$('ovSet').classList.remove('on');if(phase==='paused')phase='play';};
 $('setBtn').onclick=openSet;$('closeSet').onclick=closeSet;
 $('saveSet').onclick=()=>{for(const f of F){let v=parseFloat($('f_'+f[0]).value);if(isNaN(v))v=DEF[f[0]];cfg[f[0]]=Math.max(f[2],Math.min(f[3],v));}cfg.questions=$('f_q').checked;cfg.rotate=$('f_rot').checked;cfg.taunt=$('f_tz').checked;cfg.qMix=$('f_mix').value;
- document.querySelectorAll('[data-s]').forEach(c=>cfg.syms[c.dataset.s]=c.checked?1:0);saveCfg();if(phase==='menu')menu();closeSet();note(['#3574F0','#21D789'],'Podešavanja sačuvana','Važe od sledećeg meča');};
+ document.querySelectorAll('[data-s]').forEach(c=>cfg.syms[c.dataset.s]=c.checked?1:0);cfg.rewardPin=Math.min(10000,cfg.rewardPin);cfg.rewardStickers=Math.max(cfg.rewardPin+1,Math.min(10001,cfg.rewardStickers));cfg.rewardPen=Math.max(cfg.rewardStickers+1,Math.min(10002,cfg.rewardPen));cfg.rewardMug=Math.max(cfg.rewardPen+1,Math.min(10003,cfg.rewardMug));saveCfg();if(phase==='menu')menu();closeSet();note(['#3574F0','#21D789'],'Podešavanja sačuvana','Važe od sledećeg meča');};
 $('resetSet').onclick=()=>{cfg=structuredClone(DEF);saveCfg();openSet();};
 $('fsBtn').onclick=()=>{const bad=()=>note(['#868A91','#393B40'],'Ceo ekran nije dozvoljen ovde','Pritisni F11 u browseru');try{const d=document;if(d.fullscreenElement)d.exitFullscreen();else{const r=d.documentElement.requestFullscreen();if(r&&r.catch)r.catch(bad);}}catch(e){bad();}};
 
@@ -594,18 +595,16 @@ let lbMem=[];function lbLoad(){try{const v=JSON.parse(localStorage.getItem(dayKe
 function lbSave(a){lbMem=a;try{localStorage.setItem(dayKey(),JSON.stringify(a));}catch(e){}}
 function lbSorted(){return lbLoad().slice().sort((a,b)=>b.s-a.s||a.t-b.t);}
 function lbRank(score){return lbSorted().filter(e=>e.s>score).length+1;}
-function lbBlock(i){if(i===1)return '<div class="prize">Junie je JetBrains AI agent. U Air-u ga pokrećeš direktno iz IDE-a, zajedno sa drugim agentima.</div>';const sc=jbScore(P[i]),correct=P[i].correct,reward=prizeForCorrectAnswers(correct);let h='<div class="prize">Tačni odgovori u meču: <b>'+correct+' · '+reward+'</b></div>';
+function lbBlock(i){if(i===1)return '<div class="prize">Junie je JetBrains AI agent. U Air-u ga pokrećeš direktno iz IDE-a, zajedno sa drugim agentima.</div>';const sc=jbScore(P[i]),correct=P[i].correct,reward=prizeForPoints(sc);let h='<div class="prize">Tačno: <b>'+correct+' / '+(correct+P[i].wrong)+'</b> · Nagrada za '+sc+' poena: <b>'+reward+'</b></div>';
  return h+'<div class="nickf"><input id="nk'+i+'" maxlength="3" placeholder="ABC" aria-label="Nadimak '+pname(i)+'" autocomplete="off"><button data-i="'+i+'" class="nkb">Upiši ('+sc+')</button></div><div id="nkr'+i+'" class="tl" style="margin-top:6px">Mesto na listi danas: '+lbRank(sc)+'.</div>';}
 function bindLb(){document.querySelectorAll('.nkb').forEach(b=>b.onclick=()=>submitNick(+b.dataset.i));[0,1].forEach(i=>{const el=$('nk'+i);if(el)el.onkeydown=e=>{if(e.key==='Enter')submitNick(i);};});}
 function submitNick(i){const el=$('nk'+i);if(!el)return;const n=el.value.toUpperCase().replace(/[^A-Z0-9ČĆŽŠĐ]/g,'').slice(0,3);
  if(n.length<2){$('nkr'+i).textContent='Unesi 2 ili 3 slova.';$('nkr'+i).style.color='var(--bad)';return;}
- const sc=jbScore(P[i]),a=lbLoad(),ex=a.find(e=>e.n===n);let msg;
- if(ex){if(sc>ex.s){ex.s=sc;ex.t=Date.now();ex.m=MODES[modeK].n;ex.correct=P[i].correct;msg='Novi lični rekord za '+n+'!';}else msg=n+' već ima bolji rezultat danas ('+ex.s+').';}
- else{a.push({n,s:sc,t:Date.now(),m:MODES[modeK].n,correct:P[i].correct});msg='Upisano: '+n+'.';}
- lbSave(a);spLb();const r=lbSorted().findIndex(e=>e.n===n)+1;const f=el.parentElement;f.outerHTML='<div class="nickok">'+esc(msg)+' Mesto: '+r+'. Nagrada za '+P[i].correct+' tačnih odgovora: '+esc(prizeForCorrectAnswers(P[i].correct))+'.</div>';$('nkr'+i).remove();lastNick=n;log('Rang lista: '+n+' '+sc,1);}
-let lastNick=null;
+ const sc=jbScore(P[i]),prize=prizeForPoints(sc),a=lbLoad(),time=Date.now(),entry={id:String(time)+'-'+Math.random().toString(36).slice(2),n,s:sc,t:time,m:MODES[modeK].n,correct:P[i].correct,wrong:P[i].wrong,prize};a.push(entry);
+ lbSave(a);spLb();const r=lbSorted().findIndex(e=>e.id===entry.id)+1;const f=el.parentElement;f.outerHTML='<div class="nickok">Upisano: '+esc(n)+'. Mesto: '+r+'. Nagrada za '+sc+' poena: '+esc(prize)+'.</div>';$('nkr'+i).remove();lastMatchId=entry.id;log('Rang lista: '+n+' '+sc,1);}
+let lastMatchId=null;
 function openLb(){const a=lbSorted();$('lbDate').textContent=dayKey().slice(7);
- $('lbTable').innerHTML=a.length?'<table><thead><tr><th>#</th><th>Nadimak</th><th>Mod</th><th style="text-align:right">Poeni</th><th>Tačno / nagrada</th></tr></thead><tbody>'+a.slice(0,15).map((e,i)=>'<tr class="'+(i<3?'top':'')+(e.n===lastNick?' me':'')+'"><td class="n" style="text-align:left">'+(i+1)+'</td><td><span class="nick">'+esc(e.n)+'</span></td><td style="color:var(--mute)">'+esc(e.m||'')+'</td><td class="n">'+esc(e.s)+'</td><td>'+esc(e.correct||0)+' · '+esc(prizeForCorrectAnswers(e.correct||0))+'</td></tr>').join('')+'</tbody></table>':'<div class="lbe">Još niko nije upisan danas. Odigraj 1 na 1 i upiši nadimak.</div>';
+ $('lbTable').innerHTML=a.length?'<table><thead><tr><th>#</th><th>Nadimak</th><th>Mod</th><th style="text-align:right">Poeni</th><th>Tačno / nagrada</th></tr></thead><tbody>'+a.slice(0,15).map((e,i)=>'<tr class="'+(i<3?'top':'')+(e.id===lastMatchId?' me':'')+'"><td class="n" style="text-align:left">'+(i+1)+'</td><td><span class="nick">'+esc(e.n)+'</span></td><td style="color:var(--mute)">'+esc(e.m||'')+'</td><td class="n">'+esc(e.s)+'</td><td>'+esc(e.correct||0)+' / '+esc((e.correct||0)+(e.wrong||0))+' · '+esc(e.prize||prizeForPoints(e.s))+'</td></tr>').join('')+'</tbody></table>':'<div class="lbe">Još niko nije upisan danas. Odigraj 1 na 1 i upiši nadimak.</div>';
  $('ovLb').classList.add('on');if(phase==='play')phase='paused';}
 function closeLb(){$('ovLb').classList.remove('on');if(phase==='paused'&&!$('ovSet').classList.contains('on'))phase='play';}
 $('lbBtn').onclick=openLb;$('lbBtn2').onclick=openLb;$('lbBtn3').onclick=openLb;$('lbClose').onclick=closeLb;

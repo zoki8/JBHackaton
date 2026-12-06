@@ -74,3 +74,15 @@ test('a wrong answer is never marked as the correct answer in the returned quest
   const question = select('tech:Kotlin');
   assert.notEqual(question.answers[0], question.answers[1]);
 });
+
+test('the first displayed answer is correct for technical, Air, and shortcut questions', () => {
+  const technical = select('tech:Kotlin');
+  assert.equal(technical.answers[0], questions.tech.find(entry => entry.q === technical.text).right);
+
+  const air = select('air');
+  assert.equal(air.answers[0], questions.air.find(entry => entry.q === air.text).right);
+
+  const shortcut = select('shortcuts');
+  const [keys, action] = shortcut.explain.replace(/\.$/, '').split(' — ');
+  assert.ok([keys, action].includes(shortcut.answers[0]));
+});

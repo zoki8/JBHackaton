@@ -1,5 +1,5 @@
-const CACHE = 'boothbait-v15';
-const ASSETS = ['/', '/admin.html', '/admin.js', '/game.js', '/question-selection.js', '/rewards.js', '/questions.json',
+const CACHE = 'boothbait-v22';
+const ASSETS = ['/', '/admin.html', '/admin.js', '/game.js', '/question-selection.js', '/rewards.js', '/answer-scoring.js', '/questions.json',
   '/icons/air.svg', '/icons/junie.svg', '/icons/intellij-idea.svg', '/icons/kotlin.svg',
   '/icons/pycharm.svg', '/icons/webstorm.svg', '/icons/toolbox.svg', '/icons/youtrack.svg'];
 

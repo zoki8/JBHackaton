@@ -109,10 +109,10 @@ Admin ruta za brisanje zaštiti jednostavnim PIN-om iz `data/config.json` (`admi
 ### 4.2 Pitanje pre servisa (samo za igrača, Junie ne odgovara)
 - Pre svakog servisa iskače pitanje sa **2 odgovora**, rok **5 s** (podesivo), redosled odgovora se meša.
 - Igrač pre meča bira sve teme, tehničku oblast, Air ili JetBrains prečice. „Sve teme“ koristi fiksnu mešavinu: 55% tehnička, 35% prečice i 10% Air; admin ne bira kategoriju umesto igrača.
-- Tačno: igrač servira (+50, i +25 ako je odgovorio za manje od 2 s). Netačno ili isteklo vreme: servira Junie (−20 za netačno).
+- Tačno: igrač servira (+100, i +25 ako je odgovorio za manje od 2 s). Netačno ili isteklo vreme: servira Junie (−20 za netačno).
 - Posle odgovora 2 s se prikazuje objašnjenje.
 - Pitanja se ne ponavljaju unutar poslednjih 20 (tehnička) i 14 (prečice).
-- **Tehnička pitanja su naglašena:** narandžasta oznaka „Tech · Kategorija“, kod u `monospace` okviru, +25 bonus poena.
+- **Tehnička pitanja su naglašena:** narandžasta oznaka „Tech · Kategorija“ i kod u `monospace` okviru; tema ne daje poseban poen-bonus.
 
 ### 4.3 Simboli na terenu
 Na svakih 12 s (podesivo) pak postaje simbol JetBrains proizvoda sa efektom (Air, Junie/Rider golman, IntelliJ IDEA, Kotlin, PyCharm, WebStorm, Bug, Steer). Tačna lista i efekti su u `SYM` u referentnom fajlu. **Ne koristi prave JetBrains logoe**, samo imena proizvoda, boje i apstraktne oblike.
@@ -127,8 +127,7 @@ Na svakih 12 s (podesivo) pak postaje simbol JetBrains proizvoda sa efektom (Air
 | Događaj | Poeni |
 |---|---|
 | Gol | 100 |
-| Tačan odgovor | 50 |
-| Tehničko tačno (bonus) | 25 |
+| Tačan odgovor | 100 |
 | Brz odgovor < 2 s | 25 |
 | Uhvaćen simbol | 20 |
 | Odbrana | 10 |
@@ -142,10 +141,11 @@ Minimum je 0. Server **ponovo računa** poene iz polja meča i ignoriše `points
 - **Code Review:** posle tvog gola odmah dobijaš pitanje. Tačno: gol se priznaje. Netačno: „Changes requested“, gol se poništava. Junijini golovi uvek važe.
 
 ### 4.7 Nagrade i rang lista
-- Nagrade se određuju prema tačnim odgovorima na postojeća pitanja tokom meča: 1–2 tačna: pin; 3: multitool ili oznaka za prtljag; 4: Kodee; 5 ili više: šolja. Nula tačnih ne daje nagradu.
-- Nagrada zavisi od broja tačnih odgovora, ne od hokej-poena ili mesta na rang-listi. Broj odgovora se prikazuje uz rezultat na rang-listi/adminu.
+- Nagrade se određuju prema ukupnim JetBrainer poenima, ne prema broju tačnih odgovora: pragovi su skalirani sa 100 osnovnih poena po tačnom odgovoru — 100+ pin (1–2 tačna), 300+ nalepnice (3 tačna), 400+ hemijska (4 tačna), 500+ šolja (5 tačnih). Pragove promoter može menjati u adminu.
+- Broj tačnih i netačnih odgovora prikazuje se odvojeno od ukupnih poena na završnom ekranu i rang-listi. Svaki sačuvani meč pamti nagradne pragove sa kojima je odigran, pa kasnije podešavanje važi samo za sledeće mečeve.
 - Kraj meča: naslov (pobeda/poraz/nerešeno), poeni sa razbijanjem po stavkama, broj tačnih odgovora i nagrada, unos nadimka, mesto na dnevnoj listi.
 - Rang lista je **dnevna**, sa servera. Ako server nije dostupan, koristi se lokalna kopija.
+- Svaki sačuvani meč ima svoj red, pa se ponovljeni rezultati istog nadimka ne zamenjuju; rang lista prikazuje do 20 najboljih mečeva.
 
 ### 4.8 Ekran igrača
 Igrač vidi **samo igru**: semafor (Ti : Junie, vreme), teren, pitanja, kraj meča. Kontrole za promotera su male ikonice gore desno (rang lista, stop, ceo ekran, zvuk, ⚙).
@@ -180,9 +180,13 @@ Validacija pri učitavanju: svako pitanje ima neprazne `right`/`wrong`, i one ni
 | speed (pak) | 1.0 | 0.6–1.6 |
 | goal (širina gola) | 180 | 120–260 |
 | taunt (ragebait) | false | bool |
+| rewardPin | 100 | 0–10 000 |
+| rewardStickers | 300 | iznad rewardPin |
+| rewardPen | 400 | iznad rewardStickers |
+| rewardMug | 500 | iznad rewardPen |
 | symbols | svi uključeni | po simbolu |
 
-Tablet povlači config sa servera pre meča (`GET /api/config`), tako da promenu sa laptopa vidi već u sledećoj partiji. Podešavanja ne menjaju pragove nagrada.
+Tablet povlači config sa servera pre meča (`GET /api/config`), tako da promenu sa laptopa vidi već u sledećoj partiji. Aktivni meč zadržava podešavanja i nagradne pragove sa početka.
 
 ### Admin stranica `/admin`
 - Veliko dugme **„Nova runda / Reset“**.
